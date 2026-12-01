@@ -1,5 +1,7 @@
 <?php
 
-it('affiche la page d\'accueil', function () {
-    $this->get('/')->assertOk();
+it('returns a successful response', function () {
+    $response = $this->get('/');
+
+    $response->assertStatus(200);
 });
