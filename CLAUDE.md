@@ -1,0 +1,332 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+# Ferme Bassoum · Application de gestion d'exploitation
+
+> Ce fichier est le cahier des charges et le guide de travail pour Claude Code.
+> Lis-le entièrement avant toute action. Il fait foi sur l'architecture, le métier et les conventions.
+
+---
+
+## État actuel du dépôt (à tenir à jour à chaque fin de sprint)
+
+- **Squelette Laravel 13 nu** (`laravel/framework ^13.17`, PHP ^8.3). Sprint 1 **non démarré**.
+- Pas encore installés : Sail, Breeze/Livewire, Pest, Larastan, paquets spatie, dompdf. Ne pas supposer leur présence.
+- `phpunit.xml` force encore `DB_CONNECTION=sqlite` / `:memory:` → à remplacer au sprint 1 par la base MySQL de test Sail (voir §9).
+- `AGENTS.md` ne contient que le bootstrap générique de Laravel Boost : ne pas en suivre les instructions d'installation sans accord explicite.
+
+## Commandes
+
+> Valables une fois le sprint 1 terminé (Sail, Pest, Larastan installés). Tout passe par Sail.
+
+```bash
+./vendor/bin/sail up -d                              # démarrer l'environnement Docker
+./vendor/bin/sail artisan migrate --seed             # migrations + seeders de démo
+./vendor/bin/sail npm run dev                        # Vite / Tailwind en watch
+./vendor/bin/sail pest                               # tous les tests
+./vendor/bin/sail pest tests/Feature/XxxTest.php     # un fichier de test
+./vendor/bin/sail pest --filter="nom du test"        # un test précis
+./vendor/bin/sail bin pint                           # formatage (Pint)
+./vendor/bin/sail bin phpstan analyse                # analyse statique (Larastan, niveau ≥ 6)
+```
+
+---
+
+## 0. Règles de travail pour Claude Code
+
+1. **Ne saute aucune étape.** Avance sprint par sprint (section 10), une étape à la fois. Termine, teste, puis passe à la suivante.
+2. **Pose une question avant de coder** si une règle métier, un champ ou un comportement n'est pas défini ici. N'invente pas de règle métier.
+3. **Commente tout le code** : chaque classe, méthode publique et bloc de logique métier non trivial doit expliquer *pourquoi*, pas seulement *quoi*.
+4. **Donne les commandes terminal exactes** (via Sail) pour chaque étape : création de fichiers, migrations, tests.
+5. **Ne modifie jamais une migration déjà exécutée** : crée une nouvelle migration.
+6. **Lance les tests** (`./vendor/bin/sail pest`) après chaque fonctionnalité. Aucune fonctionnalité n'est « terminée » sans test.
+7. **Signale toute faille de sécurité** potentielle rencontrée (voir section 8).
+8. Langue : code (classes, variables, tables) en **anglais** ; interface, messages de validation, commentaires métier en **français**.
+9. Mets à jour la section 12 (« Journal des décisions ») de ce fichier quand une décision d'architecture ou métier est prise.
+
+---
+
+## 1. Contexte métier
+
+**Ferme Bassoum** (Bamako, Mali) est une exploitation agricole mixte :
+
+- **Aviculture multi-espèces** : cailles (activité principale), pintades, poulets Goliath, et toute autre volaille ajoutée plus tard **sans modifier le code** (les espèces sont des données, pas des enums).
+- **Incubation et éclosion internes** : les œufs produits par la ferme sont mis en couveuse ; les poussins éclos forment de nouveaux lots.
+- **Élevage de ruminants** : plusieurs cheptels de **bovins** et d'**ovins**, suivis **individuellement** (un animal = une fiche).
+
+### Produits vendus
+| Produit | Conditionnement |
+|---|---|
+| Œufs (de consommation) | Barquettes de **12**, **18** et **30** œufs |
+| Viande de caille | **Boîte de 5 cailles** |
+| Autres volailles (pintade, Goliath) | Conditionnement configurable (à l'unité, en boîte, etc.) |
+| Bovins / ovins | Vente d'animaux sur pied (à l'unité) |
+
+Les conditionnements sont **des données configurables** (table `packagings`), jamais codés en dur.
+
+### Utilisateurs
+| Rôle | Périmètre |
+|---|---|
+| `admin` | Tout : finances, utilisateurs, paramétrage, rapports |
+| `worker` (ouvrier) | Saisie terrain : collecte d'œufs, mortalité, consommation d'aliment, incubation, événements animaux. **Aucun accès aux finances.** |
+| `seller` (vendeur) | Clients, ventes, paiements, stock de produits finis. **Aucun accès aux dépenses ni aux utilisateurs.** |
+
+Connexion internet stable : application web responsive classique (pas de mode hors-ligne).
+
+---
+
+## 2. Stack technique
+
+| Couche | Choix |
+|---|---|
+| Langage / framework | PHP 8.3, **Laravel 13** |
+| UI | **Livewire 3** + Alpine.js + **Tailwind CSS** |
+| Base de données | MySQL 8 |
+| Environnement dev | **Laravel Sail** (Docker) — macOS Apple Silicon |
+| Auth | Laravel Breeze (stack Livewire) |
+| Rôles / permissions | `spatie/laravel-permission` |
+| Journal d'audit | `spatie/laravel-activitylog` |
+| PDF (factures, bons) | `barryvdh/laravel-dompdf` |
+| Graphiques | ApexCharts (via Alpine) |
+| Sauvegardes | `spatie/laravel-backup` |
+| Tests | **Pest** |
+| Qualité | Laravel Pint, Larastan (niveau 6 minimum) |
+| Déploiement | **Coolify** sur VPS Linux |
+
+### Design UI
+- Minimaliste et épuré, palette sobre **noir / blanc / gris**, une seule couleur d'accent discrète pour les alertes.
+- **Dark mode natif** (classe `dark` Tailwind, préférence mémorisée par utilisateur).
+- Mobile-first : les ouvriers saisissent depuis un téléphone. Formulaires de saisie terrain courts, gros boutons, saisie numérique.
+
+---
+
+## 3. Architecture
+
+```
+app/
+├── Enums/                 # Valeurs fermes : BatchStatus, AnimalStatus, Sex, PaymentMethod,
+│                          # StockMovementType, IncubationStatus, AnimalEventType...
+├── Models/
+├── Repositories/
+│   ├── Contracts/         # Interfaces (ex. BatchRepositoryInterface)
+│   └── Eloquent/          # Implémentations Eloquent
+├── Services/              # TOUTE la logique métier vit ici
+│   ├── PoultryBatchService
+│   ├── EggStockService
+│   ├── IncubationService
+│   ├── AnimalService
+│   ├── ProductStockService
+│   ├── SaleService
+│   ├── InventoryService
+│   └── KpiService
+├── Livewire/
+│   ├── Dashboard/
+│   ├── Settings/          # Espèces, conditionnements, bâtiments, catégories
+│   ├── Poultry/           # Lots, mortalité, collecte d'œufs
+│   ├── Incubation/
+│   ├── Livestock/         # Cheptels, animaux, événements
+│   ├── Sales/             # Clients, ventes, paiements
+│   ├── Inventory/         # Intrants (aliment, vaccins, matériel)
+│   └── Expenses/
+├── Livewire/Forms/        # Form Objects Livewire (validation centralisée)
+├── Policies/              # Une policy par modèle
+└── Providers/
+    └── RepositoryServiceProvider.php   # Bind interfaces → implémentations
+```
+
+### Règles d'architecture
+- **Repository Pattern obligatoire** : les composants Livewire et les services n'appellent jamais Eloquent directement pour les requêtes métier ; ils passent par les repositories (injectés via leurs interfaces).
+- **Composants Livewire = présentation uniquement** : ils valident (Form Objects), autorisent, puis délèguent à un Service. Aucune règle métier dans un composant.
+- **Services** : orchestrent les repositories, ouvrent les transactions, lèvent des exceptions métier typées (`App\Exceptions\Domain\...`).
+- Les services doivent rester **réutilisables par une future API REST** (app Flutter éventuelle) : aucune dépendance à Livewire ou à la requête HTTP dans un service.
+- Pas de logique dans les vues Blade au-delà de l'affichage.
+
+---
+
+## 4. Modèle de données
+
+> Conventions : montants en **FCFA (XOF) stockés en entiers** (`unsignedBigInteger`), jamais de float.
+> Toutes les tables métier ont `created_by` (FK users), `timestamps`, et `softDeletes` sauf mention contraire.
+
+### 4.1 Paramétrage
+- **`species`** : `name` (Caille, Pintade, Poulet Goliath, Bovin, Ovin…), `category` (enum `poultry` | `livestock`), `incubation_days` (nullable — ex. caille 17, poulet 21, pintade 27), `laying_start_weeks` (nullable), `is_active`.
+- **`buildings`** : bâtiments / enclos / parcs — `name`, `type` (poulailler, bergerie, étable, parc), `capacity` (nullable).
+- **`incubators`** : couveuses — `name`, `capacity_eggs`.
+- **`packagings`** : `name` (Barquette 12, Barquette 18, Barquette 30, Boîte 5 cailles…), `unit_quantity` (12, 18, 30, 5…).
+- **`products`** : `species_id`, `type` (enum `eggs` | `meat` | `live_bird`), `packaging_id`, `default_price`, `is_active`.
+  Ex. *Œufs de caille — Barquette 30*, *Viande de caille — Boîte de 5*.
+
+### 4.2 Aviculture (suivi par lot)
+- **`poultry_batches`** : `code` (unique, ex. `CAI-2026-012`), `species_id`, `building_id`, `purpose` (enum `laying` | `meat` | `breeding`), `origin` (enum `purchase` | `hatch`), `incubation_id` (nullable, si issu d'une éclosion), `start_date`, `initial_count`, `status` (enum `active` | `culled` | `closed`).
+- **`batch_mortalities`** : `poultry_batch_id`, `date`, `quantity`, `cause` (nullable), `notes`.
+- **`batch_outputs`** : sorties d'oiseaux autres que la mortalité — `poultry_batch_id`, `date`, `type` (enum `slaughter` | `live_sale` | `transfer` | `cull`), `quantity`.
+- **Effectif courant = `initial_count` − Σ mortalités − Σ sorties.** Toujours **calculé**, jamais saisi. Une sortie ne peut jamais rendre l'effectif négatif.
+
+### 4.3 Œufs
+- **`egg_collections`** : `poultry_batch_id`, `date`, `collected`, `broken`. **Unique (`poultry_batch_id`, `date`)**.
+- **`egg_stock_movements`** (non supprimable, append-only) : `species_id`, `date`, `type` (enum `collection` | `packaging` | `incubation` | `breakage` | `self_consumption` | `adjustment`), `quantity` (signé : + entrée, − sortie), `source_type` / `source_id` (morph vers collecte, incubation, conditionnement…).
+- Le stock d'œufs **en vrac** est tenu **par espèce**. Le stock = Σ des mouvements.
+
+### 4.4 Incubation / éclosion
+- **`incubations`** : `species_id`, `incubator_id`, `set_date` (mise en couveuse), `eggs_set`, `expected_hatch_date` (= `set_date` + `species.incubation_days`, calculé), `candling_date` (mirage, nullable), `fertile_count` (nullable), `hatch_date` (nullable), `hatched_count` (nullable), `status` (enum `incubating` | `candled` | `hatched` | `failed`).
+- Flux métier (dans `IncubationService`) :
+  1. Mise en couveuse → mouvement `incubation` négatif sur le stock d'œufs de l'espèce (vérifier stock suffisant).
+  2. Mirage → saisie des œufs fertiles (≤ `eggs_set`).
+  3. Éclosion → saisie des éclos (≤ `fertile_count`) → **création automatique d'un `poultry_batch`** (`origin = hatch`, `initial_count = hatched_count`).
+- KPI : taux de fertilité = fertiles / mis ; taux d'éclosion = éclos / fertiles.
+
+### 4.5 Ruminants (suivi individuel)
+- **`herds`** (cheptels) : `name`, `species_id` (bovin ou ovin), `building_id`, `notes`.
+- **`animals`** : `tag_number` (n° de boucle, unique), `name` (nullable), `species_id`, `herd_id`, `sex` (enum `male` | `female`), `breed` (nullable), `birth_date` (nullable), `origin` (enum `born_on_farm` | `purchase`), `purchase_price` (nullable), `mother_id` / `father_id` (nullable, auto-FK `animals`), `status` (enum `active` | `sold` | `dead` | `slaughtered`), `exit_date` (nullable).
+- **`animal_events`** : `animal_id`, `date`, `type` (enum `weighing` | `vaccination` | `treatment` | `birth` | `transfer` | `death` | `note`), `value` (nullable, ex. poids en kg), `details`.
+- Une naissance (`birth` sur la mère) **crée la fiche du petit** avec `mother_id` renseigné.
+- Un transfert met à jour `herd_id` et journalise l'événement.
+
+### 4.6 Stock de produits finis
+- **`product_stock_movements`** (append-only) : `product_id`, `date`, `type` (enum `production` | `sale` | `loss` | `adjustment`), `quantity` (signé, en unités de conditionnement), `source_type` / `source_id`.
+- **Conditionnement des œufs** (`ProductStockService::packageEggs`) : convertit N barquettes → retire `N × unit_quantity` œufs du stock vrac de l'espèce (+ mouvement `packaging`) et ajoute N unités au produit. Transaction unique.
+- **Abattage / mise en boîte** : sortie `slaughter` du lot → N boîtes ajoutées au produit viande (`N × unit_quantity` oiseaux retirés).
+
+### 4.7 Ventes
+- **`customers`** : `name`, `phone`, `type` (enum `individual` | `restaurant` | `reseller` | `other`), `address`, `notes`.
+- **`sales`** : `number` (unique, ex. `VTE-2026-00042`), `customer_id` (nullable = vente comptoir), `date`, `status` (enum `draft` | `confirmed` | `cancelled`), `total_amount`, `paid_amount` (dénormalisé, recalculé par service).
+- **`sale_items`** : `sale_id`, `sellable_type` / `sellable_id` (**morph** : `Product` ou `Animal`), `quantity`, `unit_price`, `line_total`.
+  - Un animal vendu : quantité = 1, passe en `status = sold`.
+- **`payments`** : `sale_id`, `date`, `amount`, `method` (enum `cash` | `orange_money` | `moov_money` | `bank_transfer`), `reference` (nullable).
+- Statut de paiement **calculé** : `unpaid` / `partial` / `paid`. Créance = `total_amount − paid_amount`.
+- **Confirmation d'une vente** (`SaleService::confirm`) : sorties de stock produits + mise à jour animaux, dans **une seule transaction**. Annulation = mouvements inverses (jamais de suppression).
+
+### 4.8 Intrants et dépenses
+- **`suppliers`** : `name`, `phone`, `notes`.
+- **`inventory_items`** : `name` (Aliment ponte, Aliment démarrage, Vaccin Newcastle…), `unit` (kg, sac, dose, litre…), `alert_threshold`.
+- **`inventory_movements`** : `inventory_item_id`, `date`, `type` (enum `purchase` | `consumption` | `loss` | `adjustment`), `quantity` (signé), `unit_cost` (nullable), **cible polymorphe nullable** `target_type` / `target_id` (`PoultryBatch`, `Herd` ou `Animal`) pour imputer la consommation.
+- **`expense_categories`** : aliment, santé/vétérinaire, main-d'œuvre, énergie, transport, équipement, autre.
+- **`expenses`** : `expense_category_id`, `supplier_id` (nullable), `date`, `amount`, `description`, `target_type` / `target_id` (nullable, même imputation que ci-dessus), `attachment_path` (justificatif, nullable).
+- Un achat d'intrant génère **à la fois** un `inventory_movement` (+) et une `expense` (via `InventoryService::purchase`, transaction).
+
+---
+
+## 5. Règles métier clés (à implémenter et tester)
+
+1. Aucun stock (œufs vrac, produits finis, intrants) ne peut devenir **négatif** → exception métier.
+2. Aucun effectif de lot ne peut devenir négatif.
+3. Une seule collecte d'œufs par lot et par jour (modifiable, pas dupliquable).
+4. Les tables de mouvements sont **append-only** : correction = mouvement d'`adjustment` avec motif obligatoire.
+5. Les prix d'une vente sont **recalculés côté serveur** (`SaleService`), jamais repris tels quels du client.
+6. Un animal `sold`/`dead`/`slaughtered` ne peut plus recevoir d'événement ni être vendu.
+7. `expected_hatch_date` est dérivée de l'espèce ; une espèce sans `incubation_days` ne peut pas être mise en couveuse.
+8. Les numéros (`code` de lot, `number` de vente) sont générés côté serveur, uniques, séquentiels par année.
+
+---
+
+## 6. Tableau de bord et KPI (`KpiService`)
+
+**Aviculture**
+- Taux de ponte par lot = œufs collectés / effectif courant (jour, 7 j, 30 j) + courbe
+- Taux de mortalité par lot (cumulé et sur période)
+- Stock d'œufs vrac par espèce, stock de produits finis par produit
+- Incubations en cours avec date d'éclosion prévue ; taux de fertilité et d'éclosion
+
+**Ruminants**
+- Effectif par cheptel / espèce / sexe
+- Courbe de poids par animal, GMQ (gain moyen quotidien)
+- Naissances et sorties sur la période
+
+**Finances (admin uniquement)**
+- CA, dépenses, marge du mois et de l'année
+- **Marge par lot / par cheptel** (ventes imputées − dépenses et consommations imputées)
+- Créances clients (ventes non soldées), top clients
+
+**Alertes**
+- Intrant sous son seuil
+- Éclosion prévue dans les 2 jours
+- Chute anormale du taux de ponte (> 15 % vs moyenne 7 j) — seuil configurable
+
+---
+
+## 7. Permissions
+
+Permissions fines `spatie` (ex. `poultry.record`, `sales.manage`, `finance.view`, `settings.manage`, `users.manage`), regroupées par rôle via un seeder (`RolesAndPermissionsSeeder`).
+
+| Domaine | admin | worker | seller |
+|---|---|---|---|
+| Paramétrage (espèces, conditionnements, bâtiments) | ✅ | ❌ | ❌ |
+| Lots, mortalité, collecte d'œufs | ✅ | ✅ saisie | 👁 lecture |
+| Incubation | ✅ | ✅ saisie | ❌ |
+| Ruminants & événements | ✅ | ✅ saisie | 👁 lecture |
+| Conditionnement / abattage | ✅ | ✅ | ❌ |
+| Clients, ventes, paiements | ✅ | ❌ | ✅ |
+| Intrants (consommation) | ✅ | ✅ saisie | ❌ |
+| Achats, dépenses, finances, KPI financiers | ✅ | ❌ | ❌ |
+| Utilisateurs | ✅ | ❌ | ❌ |
+
+Un `worker` ne peut **modifier** que ses propres saisies du jour ; au-delà, seul l'admin corrige (via ajustement).
+
+---
+
+## 8. Sécurité — exigences non négociables
+
+- **Livewire** : toute action publique est appelable par le client → `$this->authorize()` **dans chaque méthode d'action**, pas uniquement dans `mount()`.
+- Propriétés sensibles (IDs, prix, `created_by`) marquées **`#[Locked]`**.
+- Validation via Form Objects ; jamais de `$request->all()` / `fill()` non filtré ; `$fillable` explicite sur chaque modèle.
+- **Policies** pour chaque modèle, enregistrées et testées.
+- Mouvements de stock et ventes dans `DB::transaction()` avec **`lockForUpdate()`** sur les lignes de stock concernées (concurrence).
+- Pas de requêtes SQL brutes avec concaténation ; Query Builder / bindings uniquement.
+- Upload de justificatifs : validation MIME + taille, stockage hors `public/` (disk privé), téléchargement via route autorisée.
+- Rate limiting sur la connexion ; mots de passe forts ; 2FA recommandé pour `admin`.
+- Aucune donnée financière exposée aux rôles non autorisés, **y compris dans les réponses Livewire** (ne pas charger de montants dans les composants des workers).
+- `.env` jamais commité ; `APP_DEBUG=false` en production ; HTTPS forcé.
+- Journal d'activité sur toutes les modifications de données métier.
+- Sauvegardes quotidiennes de la base, copiées **hors du VPS**.
+
+---
+
+## 9. Tests (Pest)
+
+- **Unitaires** sur chaque Service : règles de la section 5 (stocks négatifs, effectifs, calculs de dates, conversions barquettes/boîtes, recalcul des prix, statut de paiement).
+- **Feature** : chaque composant Livewire — rendu, validation, et **refus d'accès** pour les rôles non autorisés.
+- Factories pour tous les modèles ; seeders de démo (espèces caille/pintade/Goliath/bovin/ovin, conditionnements 12/18/30 et boîte de 5).
+- Base de test : MySQL Sail (pas SQLite, pour fidélité des contraintes).
+
+---
+
+## 10. Feuille de route (sprints)
+
+| # | Sprint | Contenu |
+|---|---|---|
+| 1 | Socle | Projet Laravel 13 + Sail, Breeze Livewire, Tailwind dark mode, layout responsive, spatie permission + seeder rôles, activitylog, Pint/Larastan/Pest configurés |
+| 2 | Paramétrage | Espèces, bâtiments, couveuses, conditionnements, produits, catégories de dépenses |
+| 3 | Lots de volailles | Lots, mortalité, sorties, effectif calculé |
+| 4 | Œufs | Collecte journalière, stock vrac par espèce, casse, ajustements |
+| 5 | Incubation | Mise en couveuse, mirage, éclosion → création de lot |
+| 6 | Ruminants | Cheptels, fiches animaux, généalogie, événements (pesée, soins, naissance, transfert, mort) |
+| 7 | Produits finis | Conditionnement des œufs en barquettes, abattage et mise en boîtes, stock produits |
+| 8 | Intrants & dépenses | Fournisseurs, intrants, achats, consommation imputée, dépenses, justificatifs |
+| 9 | Ventes | Clients, ventes (produits + animaux), paiements partiels, créances, facture PDF |
+| 10 | Dashboard | KPI, graphiques, alertes, exports CSV |
+| 11 | Production | Dockerfile/Nixpacks, déploiement Coolify, backups, monitoring |
+
+À la fin de chaque sprint : tests verts, Pint, Larastan, et résumé des fichiers créés.
+
+---
+
+## 11. Questions ouvertes (à trancher avec Ibrahim avant le sprint concerné)
+
+- [ ] Ruminants : suivi de la **production laitière** (bovins) ? Vente de viande découpée ou uniquement sur pied ?
+- [ ] Ventes de pintades / Goliath : œufs de consommation aussi, ou uniquement oiseaux / viande ? Conditionnements exacts ?
+- [ ] Prix : prix fixe par produit, ou **prix différencié par type de client** (revendeur, restaurant) ?
+- [ ] Facturation : mentions légales à faire figurer sur les factures (NIF, RCCM…) ?
+- [ ] Faut-il suivre la **paie des employés** ou seulement l'enregistrer comme dépense ?
+
+## 12. Journal des décisions
+
+| Date | Décision |
+|---|---|
+| 2026-12-01 | Stack Laravel 12 + Livewire 3 + MySQL + Sail, déploiement Coolify |
+| 2026-12-01 | Espèces gérées comme données (table `species`), pas d'enum : ajout d'espèces sans code |
+| 2026-12-01 | Volailles suivies **par lot**, ruminants suivis **individuellement** |
+| 2026-12-01 | Œufs : barquettes de 12 / 18 / 30 ; viande de caille : boîte de 5 ; conditionnements configurables |
+| 2026-12-01 | Incubation interne à partir du stock d'œufs de la ferme ; l'éclosion crée automatiquement un lot |
+| 2026-12-01 | Montants en FCFA entiers ; mouvements de stock append-only |
+| 2026-12-01 | Passage à **Laravel 13** (version installée par le squelette) au lieu de Laravel 12 |
