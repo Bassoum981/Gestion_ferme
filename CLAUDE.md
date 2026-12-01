@@ -11,9 +11,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## État actuel du dépôt (à tenir à jour à chaque fin de sprint)
 
-- **Squelette Laravel 13 nu** (`laravel/framework ^13.17`, PHP ^8.3). Sprint 1 **non démarré**.
-- Pas encore installés : Sail, Breeze/Livewire, Pest, Larastan, paquets spatie, dompdf. Ne pas supposer leur présence.
-- `phpunit.xml` force encore `DB_CONNECTION=sqlite` / `:memory:` → à remplacer au sprint 1 par la base MySQL de test Sail (voir §9).
+**Sprint 1 en cours — étapes 1 à 3 faites (2026-12-01) :**
+1. ✅ Sail (PHP 8.4, `compose.yaml` **sans** service MySQL) — l'app se connecte au conteneur MySQL **externe** `mon-mysql` via `DB_HOST=host.docker.internal`. App sur http://localhost:8080.
+2. ✅ Pest 5 (PHPUnit 13). Tests sur la base MySQL dédiée `gestion_ferme_testing` (`phpunit.xml`), garde-fou dans `tests/Unit/TestEnvironmentTest.php`. Base de dev : `gestion_ferme_DB`.
+3. ✅ Breeze stack Livewire : Livewire 3 + Volt (pages d'auth en Volt dans `resources/views/livewire/`), Tailwind 3, Vite 8. Les composants métier seront des classes dans `app/Livewire/`.
+
+**Prochaines étapes :**
+4. Layout + dark mode (palette noir/gris/blanc, `darkMode: 'class'`, préférence par utilisateur), mobile-first. **En attente de validation** : désactiver l'inscription publique `/register` et créer le premier admin via seeder (identifiants dans `.env`).
+5. spatie/laravel-permission + `RolesAndPermissionsSeeder` · 6. spatie/laravel-activitylog · 7. Larastan niveau 6 + Pint · 8. Bilan de fin de sprint.
+
+**Notes :**
+- `.env` n'est pas lisible par l'assistant via les outils de lecture (permissions) : passer par un script `php -r` si une modification est demandée.
 - `AGENTS.md` ne contient que le bootstrap générique de Laravel Boost : ne pas en suivre les instructions d'installation sans accord explicite.
 
 ## Commandes
@@ -330,3 +338,5 @@ Un `worker` ne peut **modifier** que ses propres saisies du jour ; au-delà, seu
 | 2026-12-01 | Incubation interne à partir du stock d'œufs de la ferme ; l'éclosion crée automatiquement un lot |
 | 2026-12-01 | Montants en FCFA entiers ; mouvements de stock append-only |
 | 2026-12-01 | Passage à **Laravel 13** (version installée par le squelette) au lieu de Laravel 12 |
+| 2026-12-01 | **Livewire 3** via Breeze (pas Livewire 4) ; **PHP 8.4** pour Sail et la future image de production |
+| 2026-12-01 | MySQL de dev = conteneur externe `mon-mysql` (pas de service MySQL dans Sail) ; base de test dédiée `gestion_ferme_testing` |
