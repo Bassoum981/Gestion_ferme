@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Eloquent;
 
+use App\Models\Incubation;
 use App\Models\Incubator;
 use App\Repositories\Contracts\IncubatorRepositoryInterface;
 use Illuminate\Database\Eloquent\Collection;
@@ -37,7 +38,7 @@ class EloquentIncubatorRepository implements IncubatorRepositoryInterface
 
     public function isInUse(Incubator $incubator): bool
     {
-        // Aucune table liée à ce stade (incubations : sprint 5).
-        return false;
+        // Incubations, terminées et archivées comprises : l'historique y fait référence.
+        return Incubation::withTrashed()->where('incubator_id', $incubator->id)->exists();
     }
 }

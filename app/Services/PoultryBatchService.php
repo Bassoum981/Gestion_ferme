@@ -34,10 +34,11 @@ class PoultryBatchService
 
     /**
      * @param  array{species_id: int, building_id: int, purpose: BatchPurpose, start_date: CarbonImmutable, initial_count: int}  $data
+     * @param  int|null  $incubationId  Incubation d'origine, fournie par IncubationService à l'éclosion
      *
      * @throws BatchRuleException
      */
-    public function create(array $data, BatchOrigin $origin = BatchOrigin::Purchase): PoultryBatch
+    public function create(array $data, BatchOrigin $origin = BatchOrigin::Purchase, ?int $incubationId = null): PoultryBatch
     {
         $species = $this->species->findOrFail($data['species_id']);
 
@@ -49,7 +50,7 @@ class PoultryBatchService
             throw BatchRuleException::startDateInFuture();
         }
 
-        return DB::transaction(function () use ($data, $species, $origin): PoultryBatch {
+        return DB::transaction(function () use ($data, $species, $origin, $incubationId): PoultryBatch {
             $year = $data['start_date']->year;
             $sequence = $this->batches->nextSequence($species->code, $year);
             $code = sprintf('%s-%d-%03d', $species->code, $year, $sequence);
@@ -59,6 +60,7 @@ class PoultryBatchService
                 'building_id' => $data['building_id'],
                 'purpose' => $data['purpose'],
                 'origin' => $origin,
+                'incubation_id' => $incubationId,
                 'start_date' => $data['start_date'],
                 'initial_count' => $data['initial_count'],
             ], $code);
@@ -87,12 +89,30 @@ class PoultryBatchService
                 throw BatchRuleException::startDateAfterEntries($firstEntry);
             }
 
-            $removed = $this->batches->removedCount($batch);
-            if ($data['initial_count'] < $removed) {
-                throw BatchRuleException::initialCountBelowRemoved($removed);
+            // Lot issu d'une éclosion : l'effectif initial est le nombre d'éclos de l'incubation,
+            // il se corrige depuis l'incubation (IncubationService::updateHatch), pas ici.
+            if ($batch->incubation_id !== null && $data['initial_count'] !== $batch->initial_count) {
+                throw BatchRuleException::initialCountFromHatch();
             }
 
+            $this->assertInitialCount($batch, $data['initial_count']);
+
             return $this->batches->update($batch, $data);
+        });
+    }
+
+    /**
+     * Aligne l'effectif initial d'un lot issu d'une éclosion sur le nombre d'éclos corrigé.
+     * Réservé à IncubationService (dans sa transaction).
+     *
+     * @throws BatchRuleException
+     */
+    public function syncHatchedCount(PoultryBatch $batch, int $hatched): void
+    {
+        DB::transaction(function () use ($batch, $hatched): void {
+            $batch = $this->lockActive($batch);
+            $this->assertInitialCount($batch, $hatched);
+            $this->batches->update($batch, ['initial_count' => $hatched]);
         });
     }
 
@@ -239,6 +259,20 @@ class PoultryBatchService
         }
 
         return $locked;
+    }
+
+    /**
+     * L'effectif initial ne descend jamais sous les oiseaux déjà morts ou sortis.
+     *
+     * @throws BatchRuleException
+     */
+    private function assertInitialCount(PoultryBatch $batch, int $initialCount): void
+    {
+        $removed = $this->batches->removedCount($batch);
+
+        if ($initialCount < $removed) {
+            throw BatchRuleException::initialCountBelowRemoved($removed);
+        }
     }
 
     /**

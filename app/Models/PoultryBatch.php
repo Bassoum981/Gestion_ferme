@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property int $building_id
  * @property BatchPurpose $purpose
  * @property BatchOrigin $origin
+ * @property int|null $incubation_id Incubation d'origine (lot issu d'une éclosion)
  * @property CarbonImmutable $start_date
  * @property int $initial_count
  * @property BatchStatus $status
@@ -48,6 +49,7 @@ class PoultryBatch extends Model
         'building_id',
         'purpose',
         'origin',
+        'incubation_id',
         'start_date',
         'initial_count',
     ];
@@ -80,6 +82,16 @@ class PoultryBatch extends Model
     public function building(): BelongsTo
     {
         return $this->belongsTo(Building::class)->withTrashed();
+    }
+
+    /**
+     * Incubation dont le lot est issu (origine « éclosion »).
+     *
+     * @return BelongsTo<Incubation, $this>
+     */
+    public function incubation(): BelongsTo
+    {
+        return $this->belongsTo(Incubation::class)->withTrashed();
     }
 
     /**

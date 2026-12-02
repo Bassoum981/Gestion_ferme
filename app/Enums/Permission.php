@@ -25,6 +25,9 @@ enum Permission: string
     // Incubation : mise en couveuse, mirage, éclosion
     case IncubationRecord = 'incubation.record';
 
+    // Incubation, gestion : corriger toute saisie (mirage, éclosion), au-delà du jour même
+    case IncubationManage = 'incubation.manage';
+
     // Ruminants : cheptels, fiches animaux, événements
     case LivestockView = 'livestock.view';
     case LivestockRecord = 'livestock.record';

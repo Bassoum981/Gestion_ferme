@@ -30,7 +30,7 @@ interface IncubatorRepositoryInterface
     public function delete(Incubator $incubator): void;
 
     /**
-     * La couveuse a-t-elle des incubations ? Complété au sprint 5.
+     * La couveuse a-t-elle des incubations (archivées comprises) ?
      */
     public function isInUse(Incubator $incubator): bool;
 }

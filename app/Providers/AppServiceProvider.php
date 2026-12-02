@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\EggCollection;
+use App\Models\Incubation;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
 
@@ -25,6 +26,7 @@ class AppServiceProvider extends ServiceProvider
         // la base ne dépend pas du nom des classes PHP. Complété à chaque sprint.
         Relation::morphMap([
             'egg_collection' => EggCollection::class,
+            'incubation' => Incubation::class,
         ]);
     }
 }

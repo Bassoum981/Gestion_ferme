@@ -39,6 +39,11 @@ class BatchRuleException extends BusinessRuleException
         return new self("L'effectif initial ne peut pas être inférieur aux {$removed} oiseau(x) déjà sorti(s) ou mort(s).");
     }
 
+    public static function initialCountFromHatch(): self
+    {
+        return new self("L'effectif initial d'un lot issu d'une éclosion se corrige depuis l'incubation (nombre d'éclos).");
+    }
+
     public static function speciesNotEligible(string $species): self
     {
         return new self("« {$species} » ne peut pas recevoir de lot : seules les volailles actives avec une abréviation le peuvent.");
