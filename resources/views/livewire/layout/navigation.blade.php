@@ -46,30 +46,33 @@ new class extends Component
 
 <div>
     <!-- Barre du haut (mobile uniquement) -->
-    <div class="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-gray-200 bg-white/90 px-4 backdrop-blur lg:hidden dark:border-gray-800 dark:bg-gray-900/90">
-        <button type="button" @click="sidebarOpen = true" class="-ml-2 inline-flex h-10 w-10 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800" aria-label="Ouvrir le menu">
+    <div class="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-forest-800 bg-forest-900 px-4 text-white lg:hidden">
+        <button type="button" @click="sidebarOpen = true" class="-ml-2 inline-flex h-10 w-10 items-center justify-center rounded-lg text-forest-100 hover:bg-forest-800" aria-label="Ouvrir le menu">
             <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
         </button>
-        <a href="{{ route('dashboard') }}" wire:navigate class="flex items-center gap-2 font-semibold tracking-tight">
+        <a href="{{ route('dashboard') }}" wire:navigate class="flex items-center gap-2.5">
             <x-application-logo class="h-9 w-9" />
-            {{ config('app.name', 'Ferme Bassoum') }}
+            <span class="font-semibold tracking-tight text-gold-300">{{ config('app.name', 'Ferme Bassoum') }}</span>
         </a>
     </div>
 
     <!-- Voile derrière le tiroir mobile -->
-    <div x-show="sidebarOpen" x-transition.opacity @click="sidebarOpen = false" class="fixed inset-0 z-40 bg-gray-950/50 lg:hidden" style="display: none;"></div>
+    <div x-show="sidebarOpen" x-transition.opacity @click="sidebarOpen = false" class="fixed inset-0 z-40 bg-forest-950/60 lg:hidden" style="display: none;"></div>
 
     <!-- Sidebar : fixe sur desktop, tiroir coulissant sur mobile -->
     <aside
         :class="{ '-translate-x-full': ! sidebarOpen }"
-        class="fixed inset-y-0 left-0 z-50 flex w-64 -translate-x-full flex-col border-r border-gray-200 bg-white transition-transform duration-200 lg:translate-x-0 dark:border-gray-800 dark:bg-gray-900"
+        class="fixed inset-y-0 left-0 z-50 flex w-64 -translate-x-full flex-col border-r border-forest-800 bg-forest-900 text-white transition-transform duration-200 lg:translate-x-0"
     >
-        <div class="flex h-14 items-center justify-between px-4 lg:h-16">
-            <a href="{{ route('dashboard') }}" wire:navigate class="flex items-center gap-2 font-semibold tracking-tight">
-                <x-application-logo class="h-9 w-9" />
-                {{ config('app.name', 'Ferme Bassoum') }}
+        <div class="relative border-b border-forest-800 px-4 pb-5 pt-6">
+            <a href="{{ route('dashboard') }}" wire:navigate class="flex flex-col items-center gap-3 text-center">
+                <x-application-logo class="h-24 w-24" />
+                <span>
+                    <span class="block text-sm font-semibold uppercase tracking-[0.2em] text-gold-300">{{ config('app.name', 'Ferme Bassoum') }}</span>
+                    <span class="mt-0.5 block text-xs text-forest-200/70">Gestion d'exploitation</span>
+                </span>
             </a>
-            <button type="button" @click="sidebarOpen = false" class="inline-flex h-10 w-10 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 lg:hidden dark:hover:bg-gray-800" aria-label="Fermer le menu">
+            <button type="button" @click="sidebarOpen = false" class="absolute right-3 top-3 inline-flex h-10 w-10 items-center justify-center rounded-lg text-forest-100 hover:bg-forest-800 lg:hidden" aria-label="Fermer le menu">
                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
             </button>
         </div>
@@ -83,15 +86,15 @@ new class extends Component
         </nav>
 
         <!-- Pied de sidebar : thème + compte -->
-        <div class="space-y-3 border-t border-gray-200 p-3 dark:border-gray-800">
-            <div x-data="themeSwitcher" role="radiogroup" aria-label="Thème" class="grid grid-cols-3 gap-1 rounded-lg bg-gray-100 p-1 dark:bg-gray-800">
+        <div class="space-y-3 border-t border-forest-800 p-3">
+            <div x-data="themeSwitcher" role="radiogroup" aria-label="Thème" class="grid grid-cols-3 gap-1 rounded-lg bg-forest-950/60 p-1">
                 @foreach (\App\Enums\Theme::cases() as $option)
                     <button
                         type="button"
                         role="radio"
                         @click="set('{{ $option->value }}')"
                         :aria-checked="theme === '{{ $option->value }}'"
-                        :class="theme === '{{ $option->value }}' ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-950 dark:text-white' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'"
+                        :class="theme === '{{ $option->value }}' ? 'bg-forest-800 text-gold-300 shadow-sm' : 'text-forest-200/70 hover:text-white'"
                         class="h-9 rounded-md text-xs font-medium transition"
                     >{{ $option->label() }}</button>
                 @endforeach
@@ -99,7 +102,7 @@ new class extends Component
 
             <div class="px-3">
                 <div class="truncate text-sm font-medium" x-data="{{ json_encode(['name' => auth()->user()->name]) }}" x-text="name" x-on:profile-updated.window="name = $event.detail.name"></div>
-                <div class="truncate text-xs text-gray-500 dark:text-gray-400">{{ auth()->user()->email }}</div>
+                <div class="truncate text-xs text-forest-200/70">{{ auth()->user()->email }}</div>
             </div>
 
             <div class="space-y-1">
@@ -108,7 +111,7 @@ new class extends Component
                     Profil
                 </x-nav-link>
 
-                <button type="button" wire:click="logout" class="flex h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white">
+                <button type="button" wire:click="logout" class="flex h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-forest-100/80 transition hover:bg-forest-800 hover:text-white">
                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6A2.25 2.25 0 005.25 5.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75" /></svg>
                     Déconnexion
                 </button>

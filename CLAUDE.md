@@ -15,7 +15,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 1. ✅ Sail (PHP 8.4, `compose.yaml` **sans** service MySQL) — l'app se connecte au conteneur MySQL **externe** `mon-mysql` via `DB_HOST=host.docker.internal`. App sur http://localhost:8080.
 2. ✅ Pest 5 (PHPUnit 13). Tests sur la base MySQL dédiée `gestion_ferme_testing` (`phpunit.xml`), garde-fou dans `tests/Unit/TestEnvironmentTest.php`. Base de dev : `gestion_ferme_DB`.
 3. ✅ Breeze stack Livewire : Livewire 3 + Volt (pages d'auth en Volt dans `resources/views/livewire/`), Tailwind 3, Vite 8. Les composants métier seront des classes dans `app/Livewire/`.
-4. ✅ Layout : sidebar desktop / tiroir mobile (`livewire/layout/navigation`, Volt), `<head>` commun dans `layouts/partials/head.blade.php`. Dark mode `darkMode: 'class'`, préférence `users.theme` (enum `App\Enums\Theme` light|dark|system) + script anti-flash + `localStorage` en cache. Tailwind : `gray` = `neutral`, accent `accent` = rouge (alertes uniquement). `/register` et la page welcome supprimés, `/` → `/dashboard`. Premier admin : `AdminUserSeeder` via `config/farm.php` (`ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` dans `.env`).
+4. ✅ Layout : sidebar desktop / tiroir mobile (`livewire/layout/navigation`, Volt), `<head>` commun dans `layouts/partials/head.blade.php`. Dark mode `darkMode: 'class'`, préférence `users.theme` (enum `App\Enums\Theme` light|dark|system) + script anti-flash + `localStorage` en cache. Palette tirée du logo (voir section 2, Design UI). `/register` et la page welcome supprimés, `/` → `/dashboard`. Premier admin : `AdminUserSeeder` via `config/farm.php` (`ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` dans `.env`).
 5. ✅ spatie/laravel-permission 8.5. Enums `App\Enums\Permission` (noms `domaine.action`) et `App\Enums\Role` ; **la matrice rôles → permissions est dans `Role::permissions()`** (source unique pour le seeder et les tests). `RolesAndPermissionsSeeder` idempotent (`syncPermissions`), `AdminUserSeeder` attribue le rôle `admin`. Tests : rôles semés une fois via `$seed` dans `Tests\TestCase` ; factories `->admin()`, `->worker()`, `->seller()`.
 
 **Prochaines étapes :**
@@ -104,7 +104,12 @@ Connexion internet stable : application web responsive classique (pas de mode ho
 | Déploiement | **Coolify** sur VPS Linux |
 
 ### Design UI
-- Minimaliste et épuré, palette sobre **noir / blanc / gris**, une seule couleur d'accent discrète pour les alertes.
+- Minimaliste et épuré, **identité construite autour du logo** (`resources/images/logo.png`, fond transparent ; original : `logo-original.png`) :
+  - `forest` (vert de marque, `forest-950` = `#101D10`) : sidebar, barre mobile, boutons principaux (mode clair) ;
+  - `gold` (`gold-500` = `#BC8E36`) : lien actif, focus, boutons principaux (mode sombre), mises en avant ;
+  - `gray` = neutres teintés de vert, du crème (`gray-50`) au vert-noir (`gray-950`) : fonds, cartes, textes ;
+  - `accent` (rouge) : **uniquement** pour les alertes et erreurs.
+  Utiliser ces tokens Tailwind, jamais de couleurs en dur (`#…`) dans les vues.
 - **Dark mode natif** (classe `dark` Tailwind, préférence mémorisée par utilisateur).
 - Mobile-first : les ouvriers saisissent depuis un téléphone. Formulaires de saisie terrain courts, gros boutons, saisie numérique.
 
@@ -347,3 +352,4 @@ Un `worker` ne peut **modifier** que ses propres saisies du jour ; au-delà, seu
 | 2026-12-02 | Mot de passe admin initial : 8 caractères minimum, sans exigence de complexité (choix d'Ibrahim) |
 | 2026-12-02 | Permissions en enum PHP ; l'admin reçoit explicitement toutes les permissions (pas de `Gate::before`) |
 | 2026-12-02 | `stock.view` (stock de produits finis, quantités uniquement) accordé à admin, vendeur **et ouvrier** |
+| 2026-12-02 | Design construit autour du logo (vert forêt + or, sidebar verte) au lieu de la palette noir/blanc/gris ; rouge toujours réservé aux alertes |
