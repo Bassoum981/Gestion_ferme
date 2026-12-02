@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\Theme;
+use App\Models\Concerns\LogsBusinessActivity;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -24,7 +25,7 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, Notifiable;
+    use HasFactory, HasRoles, LogsBusinessActivity, Notifiable;
 
     /**
      * Valeurs par défaut côté PHP, alignées sur la migration, pour qu'un
@@ -35,6 +36,17 @@ class User extends Authenticatable
     protected $attributes = [
         'theme' => 'system',
     ];
+
+    /**
+     * Le thème est une préférence d'affichage sans valeur d'audit : un changement
+     * de thème seul ne crée pas d'entrée dans le journal.
+     *
+     * @return list<string>
+     */
+    protected function activityLogExcept(): array
+    {
+        return ['theme'];
+    }
 
     /**
      * Get the attributes that should be cast.
