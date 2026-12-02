@@ -1,0 +1,24 @@
+<?php
+
+namespace App\Providers;
+
+use App\Repositories\Contracts\SpeciesRepositoryInterface;
+use App\Repositories\Eloquent\EloquentSpeciesRepository;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * Lie chaque interface de repository (App\Repositories\Contracts) à son
+ * implémentation Eloquent (App\Repositories\Eloquent).
+ *
+ * Les composants et services dépendent des interfaces uniquement : on pourra
+ * changer d'implémentation (cache, API…) sans toucher au code métier.
+ */
+class RepositoryServiceProvider extends ServiceProvider
+{
+    /**
+     * @var array<class-string, class-string>
+     */
+    public array $bindings = [
+        SpeciesRepositoryInterface::class => EloquentSpeciesRepository::class,
+    ];
+}

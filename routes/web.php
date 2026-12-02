@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Settings\SpeciesManager;
 use Illuminate\Support\Facades\Route;
 
 // Pas de page vitrine : l'accueil mène au tableau de bord (ou à la connexion si non connecté).
@@ -12,5 +13,17 @@ Route::view('dashboard', 'dashboard')
 Route::view('profile', 'profile')
     ->middleware(['auth'])
     ->name('profile');
+
+/*
+| Paramétrage (admin) : l'accès à la route est filtré ici ; chaque action Livewire
+| est en plus autorisée par la policy du modèle (une action est appelable directement).
+*/
+Route::middleware(['auth', 'can:settings.manage'])
+    ->prefix('parametrage')
+    ->name('settings.')
+    ->group(function () {
+        Route::redirect('/', '/parametrage/especes')->name('index');
+        Route::get('especes', SpeciesManager::class)->name('species');
+    });
 
 require __DIR__.'/auth.php';
