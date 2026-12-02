@@ -6,12 +6,14 @@ use App\Repositories\Contracts\BuildingRepositoryInterface;
 use App\Repositories\Contracts\ExpenseCategoryRepositoryInterface;
 use App\Repositories\Contracts\IncubatorRepositoryInterface;
 use App\Repositories\Contracts\PackagingRepositoryInterface;
+use App\Repositories\Contracts\PoultryBatchRepositoryInterface;
 use App\Repositories\Contracts\ProductRepositoryInterface;
 use App\Repositories\Contracts\SpeciesRepositoryInterface;
 use App\Repositories\Eloquent\EloquentBuildingRepository;
 use App\Repositories\Eloquent\EloquentExpenseCategoryRepository;
 use App\Repositories\Eloquent\EloquentIncubatorRepository;
 use App\Repositories\Eloquent\EloquentPackagingRepository;
+use App\Repositories\Eloquent\EloquentPoultryBatchRepository;
 use App\Repositories\Eloquent\EloquentProductRepository;
 use App\Repositories\Eloquent\EloquentSpeciesRepository;
 use Illuminate\Support\ServiceProvider;
@@ -35,5 +37,6 @@ class RepositoryServiceProvider extends ServiceProvider
         PackagingRepositoryInterface::class => EloquentPackagingRepository::class,
         ProductRepositoryInterface::class => EloquentProductRepository::class,
         ExpenseCategoryRepositoryInterface::class => EloquentExpenseCategoryRepository::class,
+        PoultryBatchRepositoryInterface::class => EloquentPoultryBatchRepository::class,
     ];
 }

@@ -19,6 +19,9 @@ enum Permission: string
     case PoultryView = 'poultry.view';
     case PoultryRecord = 'poultry.record';
 
+    // Aviculture, gestion : modifier un lot, le réformer ou le clôturer, corriger toute saisie
+    case PoultryManage = 'poultry.manage';
+
     // Incubation : mise en couveuse, mirage, éclosion
     case IncubationRecord = 'incubation.record';
 

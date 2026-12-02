@@ -65,6 +65,14 @@ class Species extends Model
     }
 
     /**
+     * @return HasMany<PoultryBatch, $this>
+     */
+    public function poultryBatches(): HasMany
+    {
+        return $this->hasMany(PoultryBatch::class);
+    }
+
+    /**
      * Règle 7 (CLAUDE.md) : seule une volaille avec une durée d'incubation peut être mise en couveuse.
      */
     public function canBeIncubated(): bool

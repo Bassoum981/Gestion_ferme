@@ -8,6 +8,7 @@ use App\Models\Concerns\LogsBusinessActivity;
 use Database\Factories\BuildingFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -39,5 +40,13 @@ class Building extends Model
             'type' => BuildingType::class,
             'capacity' => 'integer',
         ];
+    }
+
+    /**
+     * @return HasMany<PoultryBatch, $this>
+     */
+    public function poultryBatches(): HasMany
+    {
+        return $this->hasMany(PoultryBatch::class);
     }
 }

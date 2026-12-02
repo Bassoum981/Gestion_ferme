@@ -37,7 +37,7 @@ class EloquentBuildingRepository implements BuildingRepositoryInterface
 
     public function isInUse(Building $building): bool
     {
-        // Aucune table liée à ce stade (lots : sprint 3, cheptels : sprint 6).
-        return false;
+        // Lots (archivés compris). À compléter : cheptels (sprint 6).
+        return $building->poultryBatches()->withTrashed()->exists();
     }
 }
