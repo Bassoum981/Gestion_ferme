@@ -10,9 +10,12 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Spatie\Permission\Traits\HasRoles;
 
 /**
  * Utilisateur de l'application (admin, ouvrier ou vendeur).
+ *
+ * Rôles et permissions : spatie/laravel-permission, matrice dans App\Enums\Role.
  *
  * @property Theme $theme Préférence d'affichage clair / sombre
  */
@@ -21,7 +24,7 @@ use Illuminate\Notifications\Notifiable;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, HasRoles, Notifiable;
 
     /**
      * Valeurs par défaut côté PHP, alignées sur la migration, pour qu'un

@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\Role;
 use App\Models\User;
 use Database\Seeders\AdminUserSeeder;
 use Illuminate\Support\Facades\Hash;
@@ -22,7 +23,16 @@ test("crée l'administrateur avec un e-mail vérifié et un mot de passe haché"
 
     expect($admin->name)->toBe('Admin Ferme')
         ->and($admin->email_verified_at)->not->toBeNull()
-        ->and(Hash::check('MotDePasse2026', $admin->password))->toBeTrue();
+        ->and(Hash::check('MotDePasse2026', $admin->password))->toBeTrue()
+        ->and($admin->hasRole(Role::Admin))->toBeTrue();
+});
+
+test('attribue le rôle admin à un compte existant créé avant les rôles', function () {
+    $existing = User::factory()->create(['email' => 'admin@ferme.test']);
+
+    $this->seed(AdminUserSeeder::class);
+
+    expect($existing->fresh()->hasRole(Role::Admin))->toBeTrue();
 });
 
 test("est idempotent et ne réinitialise pas le mot de passe d'un compte existant", function () {

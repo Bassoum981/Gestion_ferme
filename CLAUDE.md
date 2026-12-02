@@ -11,14 +11,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## État actuel du dépôt (à tenir à jour à chaque fin de sprint)
 
-**Sprint 1 en cours — étapes 1 à 4 faites (2026-12-02) :**
+**Sprint 1 en cours — étapes 1 à 5 faites (2026-12-02) :**
 1. ✅ Sail (PHP 8.4, `compose.yaml` **sans** service MySQL) — l'app se connecte au conteneur MySQL **externe** `mon-mysql` via `DB_HOST=host.docker.internal`. App sur http://localhost:8080.
 2. ✅ Pest 5 (PHPUnit 13). Tests sur la base MySQL dédiée `gestion_ferme_testing` (`phpunit.xml`), garde-fou dans `tests/Unit/TestEnvironmentTest.php`. Base de dev : `gestion_ferme_DB`.
 3. ✅ Breeze stack Livewire : Livewire 3 + Volt (pages d'auth en Volt dans `resources/views/livewire/`), Tailwind 3, Vite 8. Les composants métier seront des classes dans `app/Livewire/`.
 4. ✅ Layout : sidebar desktop / tiroir mobile (`livewire/layout/navigation`, Volt), `<head>` commun dans `layouts/partials/head.blade.php`. Dark mode `darkMode: 'class'`, préférence `users.theme` (enum `App\Enums\Theme` light|dark|system) + script anti-flash + `localStorage` en cache. Tailwind : `gray` = `neutral`, accent `accent` = rouge (alertes uniquement). `/register` et la page welcome supprimés, `/` → `/dashboard`. Premier admin : `AdminUserSeeder` via `config/farm.php` (`ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` dans `.env`).
+5. ✅ spatie/laravel-permission 8.5. Enums `App\Enums\Permission` (noms `domaine.action`) et `App\Enums\Role` ; **la matrice rôles → permissions est dans `Role::permissions()`** (source unique pour le seeder et les tests). `RolesAndPermissionsSeeder` idempotent (`syncPermissions`), `AdminUserSeeder` attribue le rôle `admin`. Tests : rôles semés une fois via `$seed` dans `Tests\TestCase` ; factories `->admin()`, `->worker()`, `->seller()`.
 
 **Prochaines étapes :**
-5. spatie/laravel-permission + `RolesAndPermissionsSeeder` · 6. spatie/laravel-activitylog · 7. Larastan niveau 6 + Pint · 8. Bilan de fin de sprint.
+6. spatie/laravel-activitylog · 7. Larastan niveau 6 + Pint · 8. Bilan de fin de sprint.
 
 **Notes :**
 - `.env` n'est pas lisible par l'assistant via les outils de lecture (permissions) : passer par un script `php -r` si une modification est demandée.
@@ -343,3 +344,6 @@ Un `worker` ne peut **modifier** que ses propres saisies du jour ; au-delà, seu
 | 2026-12-02 | Inscription publique désactivée ; premier admin créé par `AdminUserSeeder` (identifiants dans `.env`), les autres comptes par l'admin |
 | 2026-12-02 | Thème (clair / sombre / système) mémorisé en base par utilisateur (`users.theme`), défaut `system` |
 | 2026-12-02 | Navigation : sidebar fixe sur desktop, tiroir sur mobile ; palette `neutral`, rouge réservé aux alertes |
+| 2026-12-02 | Mot de passe admin initial : 8 caractères minimum, sans exigence de complexité (choix d'Ibrahim) |
+| 2026-12-02 | Permissions en enum PHP ; l'admin reçoit explicitement toutes les permissions (pas de `Gate::before`) |
+| 2026-12-02 | `stock.view` (stock de produits finis, quantités uniquement) accordé à admin, vendeur **et ouvrier** |

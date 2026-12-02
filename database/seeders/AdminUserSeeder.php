@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Validator;
@@ -16,7 +17,8 @@ use RuntimeException;
  *
  * Idempotent : si l'e-mail existe déjà, le compte n'est pas modifié
  * (relancer les seeders ne doit jamais réinitialiser un mot de passe changé depuis).
- * Le rôle `admin` sera attribué ici à l'étape spatie/laravel-permission.
+ * Seule exception : le rôle `admin` est (ré)attribué à chaque exécution, pour qu'un
+ * compte créé avant l'arrivée des rôles reçoive ses droits.
  */
 class AdminUserSeeder extends Seeder
 {
@@ -56,5 +58,10 @@ class AdminUserSeeder extends Seeder
         if ($user->wasRecentlyCreated) {
             $user->forceFill(['email_verified_at' => now()])->save();
         }
+
+        // Les rôles doivent exister avant l'attribution (seeder lancé seul, hors DatabaseSeeder).
+        $this->callOnce(RolesAndPermissionsSeeder::class);
+
+        $user->assignRole(Role::Admin);
     }
 }

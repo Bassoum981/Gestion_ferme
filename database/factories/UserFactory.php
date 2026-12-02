@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -41,5 +42,29 @@ class UserFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
         ]);
+    }
+
+    /**
+     * Utilisateur avec le rôle donné (les rôles doivent avoir été semés :
+     * c'est automatique dans les tests, voir Tests\TestCase).
+     */
+    public function withRole(Role $role): static
+    {
+        return $this->afterCreating(fn (User $user) => $user->assignRole($role));
+    }
+
+    public function admin(): static
+    {
+        return $this->withRole(Role::Admin);
+    }
+
+    public function worker(): static
+    {
+        return $this->withRole(Role::Worker);
+    }
+
+    public function seller(): static
+    {
+        return $this->withRole(Role::Seller);
     }
 }
