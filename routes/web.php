@@ -1,5 +1,7 @@
 <?php
 
+use App\Livewire\Incubation\IncubationIndex;
+use App\Livewire\Incubation\IncubationShow;
 use App\Livewire\Poultry\BatchIndex;
 use App\Livewire\Poultry\BatchShow;
 use App\Livewire\Poultry\EggCollections;
@@ -52,6 +54,18 @@ Route::middleware(['auth', 'can:poultry.view'])
         Route::get('lots/{batch}', BatchShow::class)->whereNumber('batch')->name('batches.show');
         Route::get('oeufs', EggCollections::class)->name('eggs.collections');
         Route::get('oeufs/stock', EggStock::class)->name('eggs.stock');
+    });
+
+/*
+| Incubation : admin et ouvrier (incubation.record) ; le vendeur n'y a pas accès.
+| Chaque étape (mirage, éclosion, échec, corrections) est autorisée par IncubationPolicy.
+*/
+Route::middleware(['auth', 'can:incubation.record'])
+    ->prefix('incubation')
+    ->name('incubation.')
+    ->group(function () {
+        Route::get('/', IncubationIndex::class)->name('index');
+        Route::get('{incubation}', IncubationShow::class)->whereNumber('incubation')->name('show');
     });
 
 require __DIR__.'/auth.php';

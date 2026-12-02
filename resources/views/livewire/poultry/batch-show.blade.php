@@ -21,7 +21,12 @@
                 @endif
             </div>
             <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                {{ $batch->species->name }} · {{ $batch->building->name }} · {{ $batch->purpose->label() }} · {{ $batch->origin->label() }}
+                {{ $batch->species->name }} · {{ $batch->building->name }} · {{ $batch->purpose->label() }} ·
+                @if ($batch->incubation_id && auth()->user()->can('view', $batch->incubation))
+                    <a href="{{ route('incubation.show', $batch->incubation_id) }}" wire:navigate class="text-gold-600 hover:underline dark:text-gold-400">{{ $batch->origin->label() }}</a>
+                @else
+                    {{ $batch->origin->label() }}
+                @endif
                 · depuis le {{ $batch->start_date->format('d/m/Y') }} ({{ $batch->ageInWeeks() }} sem.)
             </p>
         </div>
@@ -180,10 +185,13 @@
                     </div>
                     <div>
                         <x-input-label for="initial_count" value="Effectif initial" />
-                        <x-text-input wire:model="form.initial_count" id="initial_count" type="number" inputmode="numeric" min="1" class="mt-1 block w-full" required />
+                        <x-text-input wire:model="form.initial_count" id="initial_count" type="number" inputmode="numeric" min="1" class="mt-1 block w-full" required :disabled="$batch->incubation_id !== null" />
                     </div>
                 </div>
                 <x-input-error :messages="$errors->get('form.initial_count')" class="-mt-3" />
+                @if ($batch->incubation_id)
+                    <p class="-mt-3 text-xs text-gray-500 dark:text-gray-400">Lot issu d'une éclosion : l'effectif initial se corrige depuis l'incubation.</p>
+                @endif
 
                 <p class="text-xs text-gray-500 dark:text-gray-400">L'espèce n'est pas modifiable : elle détermine le code du lot.</p>
 

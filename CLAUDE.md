@@ -23,7 +23,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Sprint 4 — Œufs : terminé (2026-12-03).** `/aviculture/oeufs` (collecte du jour : une ligne par lot de ponte / reproduction actif, choix du jour `?jour=`, saisie ou correction) et `/aviculture/oeufs/stock` (stock vrac par espèce, historique, casse / autoconsommation, ajustement admin). `EggStockService` (verrou sur la ligne de l'espèce, corrections par mouvements de différence), policies `EggCollectionPolicy` (`update`) et `EggStockMovementPolicy` (`viewAny`, `recordLoss`, `adjust`). En-tête commun `<x-poultry.eggs-header active="…">`.
 
-**Prochaine étape :** sprint 5 — Incubation.
+**Sprint 5 — Incubation : terminé (2026-12-04).** `/incubation` (en cours / terminées, occupation des couveuses, mise en couveuse) et `/incubation/{id}` (mirage, éclosion → lot, échec, corrections). `IncubationService` (verrous couveuse puis espèce à la mise en couveuse, mouvement d'œufs `incubation`), `IncubationPolicy` (`record`, `updateCandling`, `updateHatch`), permission `incubation.manage` (admin). Après déploiement : relancer `RolesAndPermissionsSeeder`.
+
+**Prochaine étape :** sprint 6 — Ruminants.
 
 **Notes :**
 - `.env` n'est pas lisible par l'assistant via les outils de lecture (permissions) : passer par un script `php -r` si une modification est demandée.
@@ -370,3 +372,7 @@ Un `worker` ne peut **modifier** que ses propres saisies du jour ; au-delà, seu
 | 2026-12-03 | Collecte d'œufs : lots `laying` et `breeding` actifs uniquement ; `collected` inclut les cassés ; mouvements +collectés / −cassés liés à la collecte |
 | 2026-12-03 | Correction d'une collecte : ouvrier sur ses saisies du jour, admin toujours ; jamais de suppression (mouvements de différence, append-only) |
 | 2026-12-03 | Stock vrac : casse / autoconsommation saisies par l'ouvrier (`poultry.record`) ; ajustement d'inventaire réservé à l'admin (`poultry.manage`), motif obligatoire ; lecture pour les trois rôles (quantités seulement) |
+| 2026-12-04 | Incubation : capacité de la couveuse bloquante (places occupées = fertiles après mirage, sinon œufs mis, incubations en cours seulement) |
+| 2026-12-04 | Mirage facultatif : sans mirage, éclos ≤ œufs mis ; avec mirage, éclos ≤ fertiles |
+| 2026-12-04 | Mise en couveuse, mirage, éclosion et échec par l'ouvrier ; correction du mirage / des éclos par l'auteur le jour même, l'admin toujours (`incubation.manage`) ; échec avec motif, définitif, œufs non restitués |
+| 2026-12-04 | Éclosion : bâtiment et destination du lot saisis à l'éclosion ; 0 éclos = échec sans lot ; effectif initial d'un lot éclos corrigé uniquement depuis l'incubation |
