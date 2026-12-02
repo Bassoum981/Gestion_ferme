@@ -85,9 +85,14 @@ new class extends Component
             </x-nav-link>
 
             @can(\App\Enums\Permission::PoultryView->value)
-                <x-nav-link :href="route('poultry.batches.index')" :active="request()->routeIs('poultry.*')" wire:navigate>
+                <x-nav-link :href="route('poultry.batches.index')" :active="request()->routeIs('poultry.batches.*')" wire:navigate>
                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3c-3.3 0-6 4.5-6 9a6 6 0 0012 0c0-4.5-2.7-9-6-9z" /></svg>
                     Lots de volailles
+                </x-nav-link>
+
+                <x-nav-link :href="route('poultry.eggs.collections')" :active="request()->routeIs('poultry.eggs.*')" wire:navigate>
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5M5.25 12v6.75A1.5 1.5 0 006.75 20.25h10.5a1.5 1.5 0 001.5-1.5V12M8.25 12a3.75 3.75 0 017.5 0" /></svg>
+                    Œufs
                 </x-nav-link>
             @endcan
 

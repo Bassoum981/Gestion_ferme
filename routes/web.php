@@ -2,6 +2,8 @@
 
 use App\Livewire\Poultry\BatchIndex;
 use App\Livewire\Poultry\BatchShow;
+use App\Livewire\Poultry\EggCollections;
+use App\Livewire\Poultry\EggStock;
 use App\Livewire\Settings\BuildingManager;
 use App\Livewire\Settings\ExpenseCategoryManager;
 use App\Livewire\Settings\IncubatorManager;
@@ -48,6 +50,8 @@ Route::middleware(['auth', 'can:poultry.view'])
     ->group(function () {
         Route::get('lots', BatchIndex::class)->name('batches.index');
         Route::get('lots/{batch}', BatchShow::class)->whereNumber('batch')->name('batches.show');
+        Route::get('oeufs', EggCollections::class)->name('eggs.collections');
+        Route::get('oeufs/stock', EggStock::class)->name('eggs.stock');
     });
 
 require __DIR__.'/auth.php';

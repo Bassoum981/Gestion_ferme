@@ -21,7 +21,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Sprint 3 — Lots de volailles : terminé (2026-12-03).** `/aviculture/lots` (liste filtrée par statut, création) et `/aviculture/lots/{id}` (fiche, saisie mortalité / sortie, correction, modification, réforme, clôture). `PoultryBatchService` (effectif calculé, verrou `lockForUpdate` sur le lot à chaque saisie), policies `PoultryBatchPolicy` (`record`, `changeStatus`) et `BatchEntryPolicy` (ouvrier : ses saisies du jour). Espèces : champ `code` (abréviation, préfixe des lots).
 
-**Prochaine étape :** sprint 4 — Œufs.
+**Sprint 4 — Œufs : terminé (2026-12-03).** `/aviculture/oeufs` (collecte du jour : une ligne par lot de ponte / reproduction actif, choix du jour `?jour=`, saisie ou correction) et `/aviculture/oeufs/stock` (stock vrac par espèce, historique, casse / autoconsommation, ajustement admin). `EggStockService` (verrou sur la ligne de l'espèce, corrections par mouvements de différence), policies `EggCollectionPolicy` (`update`) et `EggStockMovementPolicy` (`viewAny`, `recordLoss`, `adjust`). En-tête commun `<x-poultry.eggs-header active="…">`.
+
+**Prochaine étape :** sprint 5 — Incubation.
 
 **Notes :**
 - `.env` n'est pas lisible par l'assistant via les outils de lecture (permissions) : passer par un script `php -r` si une modification est demandée.
@@ -365,3 +367,6 @@ Un `worker` ne peut **modifier** que ses propres saisies du jour ; au-delà, seu
 | 2026-12-03 | Lots : création et saisies par l'ouvrier (`poultry.record`) ; modification, réforme, clôture par l'admin (nouvelle permission `poultry.manage`) |
 | 2026-12-03 | Correction d'une mortalité / sortie : l'ouvrier sur ses saisies du jour, l'admin toujours ; suppression douce journalisée |
 | 2026-12-03 | Réforme = sortie `cull` de tout l'effectif restant puis statut `culled` ; clôture seulement à effectif 0 ; lot non actif verrouillé |
+| 2026-12-03 | Collecte d'œufs : lots `laying` et `breeding` actifs uniquement ; `collected` inclut les cassés ; mouvements +collectés / −cassés liés à la collecte |
+| 2026-12-03 | Correction d'une collecte : ouvrier sur ses saisies du jour, admin toujours ; jamais de suppression (mouvements de différence, append-only) |
+| 2026-12-03 | Stock vrac : casse / autoconsommation saisies par l'ouvrier (`poultry.record`) ; ajustement d'inventaire réservé à l'admin (`poultry.manage`), motif obligatoire ; lecture pour les trois rôles (quantités seulement) |
