@@ -11,13 +11,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## État actuel du dépôt (à tenir à jour à chaque fin de sprint)
 
-**Sprint 1 en cours — étapes 1 à 3 faites (2026-12-01) :**
+**Sprint 1 en cours — étapes 1 à 4 faites (2026-12-02) :**
 1. ✅ Sail (PHP 8.4, `compose.yaml` **sans** service MySQL) — l'app se connecte au conteneur MySQL **externe** `mon-mysql` via `DB_HOST=host.docker.internal`. App sur http://localhost:8080.
 2. ✅ Pest 5 (PHPUnit 13). Tests sur la base MySQL dédiée `gestion_ferme_testing` (`phpunit.xml`), garde-fou dans `tests/Unit/TestEnvironmentTest.php`. Base de dev : `gestion_ferme_DB`.
 3. ✅ Breeze stack Livewire : Livewire 3 + Volt (pages d'auth en Volt dans `resources/views/livewire/`), Tailwind 3, Vite 8. Les composants métier seront des classes dans `app/Livewire/`.
+4. ✅ Layout : sidebar desktop / tiroir mobile (`livewire/layout/navigation`, Volt), `<head>` commun dans `layouts/partials/head.blade.php`. Dark mode `darkMode: 'class'`, préférence `users.theme` (enum `App\Enums\Theme` light|dark|system) + script anti-flash + `localStorage` en cache. Tailwind : `gray` = `neutral`, accent `accent` = rouge (alertes uniquement). `/register` et la page welcome supprimés, `/` → `/dashboard`. Premier admin : `AdminUserSeeder` via `config/farm.php` (`ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` dans `.env`).
 
 **Prochaines étapes :**
-4. Layout + dark mode (palette noir/gris/blanc, `darkMode: 'class'`, préférence par utilisateur), mobile-first. **En attente de validation** : désactiver l'inscription publique `/register` et créer le premier admin via seeder (identifiants dans `.env`).
 5. spatie/laravel-permission + `RolesAndPermissionsSeeder` · 6. spatie/laravel-activitylog · 7. Larastan niveau 6 + Pint · 8. Bilan de fin de sprint.
 
 **Notes :**
@@ -340,3 +340,6 @@ Un `worker` ne peut **modifier** que ses propres saisies du jour ; au-delà, seu
 | 2026-12-01 | Passage à **Laravel 13** (version installée par le squelette) au lieu de Laravel 12 |
 | 2026-12-01 | **Livewire 3** via Breeze (pas Livewire 4) ; **PHP 8.4** pour Sail et la future image de production |
 | 2026-12-01 | MySQL de dev = conteneur externe `mon-mysql` (pas de service MySQL dans Sail) ; base de test dédiée `gestion_ferme_testing` |
+| 2026-12-02 | Inscription publique désactivée ; premier admin créé par `AdminUserSeeder` (identifiants dans `.env`), les autres comptes par l'admin |
+| 2026-12-02 | Thème (clair / sombre / système) mémorisé en base par utilisateur (`users.theme`), défaut `system` |
+| 2026-12-02 | Navigation : sidebar fixe sur desktop, tiroir sur mobile ; palette `neutral`, rouge réservé aux alertes |

@@ -2,7 +2,8 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'welcome');
+// Pas de page vitrine : l'accueil mène au tableau de bord (ou à la connexion si non connecté).
+Route::redirect('/', '/dashboard');
 
 Route::view('dashboard', 'dashboard')
     ->middleware(['auth', 'verified'])
