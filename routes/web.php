@@ -2,6 +2,9 @@
 
 use App\Livewire\Incubation\IncubationIndex;
 use App\Livewire\Incubation\IncubationShow;
+use App\Livewire\Livestock\AnimalIndex;
+use App\Livewire\Livestock\AnimalShow;
+use App\Livewire\Livestock\HerdIndex;
 use App\Livewire\Poultry\BatchIndex;
 use App\Livewire\Poultry\BatchShow;
 use App\Livewire\Poultry\EggCollections;
@@ -66,6 +69,19 @@ Route::middleware(['auth', 'can:incubation.record'])
     ->group(function () {
         Route::get('/', IncubationIndex::class)->name('index');
         Route::get('{incubation}', IncubationShow::class)->whereNumber('incubation')->name('show');
+    });
+
+/*
+| Ruminants : lecture pour admin, ouvrier et vendeur ; événements (ouvrier, admin) et
+| gestion des fiches / cheptels (admin) autorisés action par action par les policies.
+*/
+Route::middleware(['auth', 'can:livestock.view'])
+    ->prefix('elevage')
+    ->name('livestock.')
+    ->group(function () {
+        Route::get('animaux', AnimalIndex::class)->name('animals.index');
+        Route::get('animaux/{animal}', AnimalShow::class)->whereNumber('animal')->name('animals.show');
+        Route::get('cheptels', HerdIndex::class)->name('herds.index');
     });
 
 require __DIR__.'/auth.php';

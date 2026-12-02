@@ -25,7 +25,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Sprint 5 — Incubation : terminé (2026-12-04).** `/incubation` (en cours / terminées, occupation des couveuses, mise en couveuse) et `/incubation/{id}` (mirage, éclosion → lot, échec, corrections). `IncubationService` (verrous couveuse puis espèce à la mise en couveuse, mouvement d'œufs `incubation`), `IncubationPolicy` (`record`, `updateCandling`, `updateHatch`), permission `incubation.manage` (admin). Après déploiement : relancer `RolesAndPermissionsSeeder`.
 
-**Prochaine étape :** sprint 6 — Ruminants.
+**Sprint 6 — Ruminants : terminé (2026-12-05).** `/elevage/animaux` (filtres statut / cheptel / recherche, création admin), `/elevage/animaux/{id}` (fiche, généalogie, dernier poids et GMQ, gestes terrain : pesée, soin, naissance, transfert, note, mort / abattage ; corrections et annulations) et `/elevage/cheptels`. `HerdService`, `AnimalService` (verrou sur l'animal à chaque écriture), policies `HerdPolicy`, `AnimalPolicy` (`record`, `viewPurchasePrice` = `finance.view`), `AnimalEventPolicy`. Permission `livestock.manage` (admin) : relancer `RolesAndPermissionsSeeder` après déploiement. En-tête commun `<x-livestock.header active="…">`.
+
+**Prochaine étape :** sprint 7 — Produits finis.
 
 **Notes :**
 - `.env` n'est pas lisible par l'assistant via les outils de lecture (permissions) : passer par un script `php -r` si une modification est demandée.
@@ -333,7 +335,7 @@ Un `worker` ne peut **modifier** que ses propres saisies du jour ; au-delà, seu
 
 ## 11. Questions ouvertes (à trancher avec Ibrahim avant le sprint concerné)
 
-- [ ] Ruminants : suivi de la **production laitière** (bovins) ? Vente de viande découpée ou uniquement sur pied ?
+- [x] Ruminants : pas de suivi laitier, vente **sur pied uniquement** (tranché le 2026-12-05)
 - [ ] Ventes de pintades / Goliath : œufs de consommation aussi, ou uniquement oiseaux / viande ? Conditionnements exacts ?
 - [ ] Prix : prix fixe par produit, ou **prix différencié par type de client** (revendeur, restaurant) ?
 - [ ] Facturation : mentions légales à faire figurer sur les factures (NIF, RCCM…) ?
@@ -376,3 +378,8 @@ Un `worker` ne peut **modifier** que ses propres saisies du jour ; au-delà, seu
 | 2026-12-04 | Mirage facultatif : sans mirage, éclos ≤ œufs mis ; avec mirage, éclos ≤ fertiles |
 | 2026-12-04 | Mise en couveuse, mirage, éclosion et échec par l'ouvrier ; correction du mirage / des éclos par l'auteur le jour même, l'admin toujours (`incubation.manage`) ; échec avec motif, définitif, œufs non restitués |
 | 2026-12-04 | Éclosion : bâtiment et destination du lot saisis à l'éclosion ; 0 éclos = échec sans lot ; effectif initial d'un lot éclos corrigé uniquement depuis l'incubation |
+| 2026-12-05 | Ruminants : pas de suivi laitier ; vente sur pied uniquement (pas de viande découpée) |
+| 2026-12-05 | Cheptels et fiches animaux (dont prix d'achat) gérés par l'admin (`livestock.manage`) ; prix d'achat visible avec `finance.view` seulement ; l'ouvrier saisit les événements |
+| 2026-12-05 | N° de boucle saisi à la main, obligatoire (y compris à la naissance), normalisé en majuscules, unique archives comprises (jamais réattribué) ; espèce d'un animal = espèce de son cheptel |
+| 2026-12-05 | Sorties hors vente : événements « mort » et nouveau type « abattage » (`slaughter`), qui closent la fiche |
+| 2026-12-05 | Correction / annulation d'un événement : auteur le jour même ou admin ; annuler une mort, un abattage ou une naissance réservé à l'admin (réactivation ; archivage du petit encore vierge) ; seul le dernier transfert s'annule |
