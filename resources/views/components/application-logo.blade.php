@@ -1,11 +1,11 @@
 {{--
-    Logo de Ferme Bassoum présenté sur une tuile vert forêt (forest-950 = #101D10).
+    Logo de Ferme Bassoum (version claire, fond crème intégré) présenté en tuile arrondie.
 
-    Pourquoi : la tuile a exactement la couleur de l'anneau du badge. Le contour du logo
-    (et le léger halo laissé par le détourage) s'y fond, seuls l'or et les animaux ressortent,
-    en mode clair comme en sombre. Taille réglée par l'appelant (ex. class="h-24 w-24").
-    Fichiers : public/images/logo.png (256 px, détouré), original resources/images/logo-original.png.
+    Le logo a son propre fond crème : posé tel quel, il ressort sur la sidebar vert forêt
+    comme en mode sombre ; le liseré or le détache du fond crème des pages en mode clair.
+    Taille réglée par l'appelant (ex. class="h-24 w-24").
+    Fichiers : public/images/logo.png (320 px, bords rognés de 6 px), original resources/images/logo.png.
 --}}
-<span {{ $attributes->merge(['class' => 'inline-flex shrink-0 items-center justify-center rounded-[22%] bg-forest-950 shadow-md ring-1 ring-gold-500/40']) }}>
-    <img src="{{ asset('images/logo.png') }}" alt="{{ config('app.name', 'Ferme Bassoum') }}" class="h-[88%] w-[88%] object-contain">
+<span {{ $attributes->merge(['class' => 'inline-flex shrink-0 overflow-hidden rounded-[22%] shadow-md ring-1 ring-gold-500/50']) }}>
+    <img src="{{ asset('images/logo.png') }}" alt="{{ config('app.name', 'Ferme Bassoum') }}" class="h-full w-full object-cover">
 </span>

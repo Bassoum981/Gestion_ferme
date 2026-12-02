@@ -104,7 +104,7 @@ Connexion internet stable : application web responsive classique (pas de mode ho
 | Déploiement | **Coolify** sur VPS Linux |
 
 ### Design UI
-- Minimaliste et épuré, **identité construite autour du logo** (`resources/images/logo.png`, fond transparent ; original : `logo-original.png`) :
+- Minimaliste et épuré, **identité construite autour du logo** (original `resources/images/logo.png`, 1080 px, fond crème intégré ; version servie `public/images/logo.png`, bords rognés de 6 px), affiché en tuile arrondie cerclée d'or (`<x-application-logo>`) :
   - `forest` (vert de marque, `forest-950` = `#101D10`) : sidebar, barre mobile, boutons principaux (mode clair) ;
   - `gold` (`gold-500` = `#BC8E36`) : lien actif, focus, boutons principaux (mode sombre), mises en avant ;
   - `gray` = neutres teintés de vert, du crème (`gray-50`) au vert-noir (`gray-950`) : fonds, cartes, textes ;
