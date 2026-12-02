@@ -354,5 +354,6 @@ Un `worker` ne peut **modifier** que ses propres saisies du jour ; au-delà, seu
 | 2026-12-02 | Permissions en enum PHP ; l'admin reçoit explicitement toutes les permissions (pas de `Gate::before`) |
 | 2026-12-02 | `stock.view` (stock de produits finis, quantités uniquement) accordé à admin, vendeur **et ouvrier** |
 | 2026-12-02 | Journal d'activité : rétention illimitée (preuve en cas de litige), jamais de mot de passe journalisé, changement de thème non journalisé |
+| 2026-12-02 | Pas de vérification d'e-mail : comptes créés et garantis par l'admin (pages, routes et middleware `verified` supprimés) |
 | 2026-12-02 | Traductions françaises écrites dans le dépôt (pas de dépendance laravel-lang) |
 | 2026-12-02 | Design construit autour du logo (vert forêt + or, sidebar verte) au lieu de la palette noir/blanc/gris ; rouge toujours réservé aux alertes |

@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\Theme;
 use App\Models\Concerns\LogsBusinessActivity;
 use Database\Factories\UserFactory;
