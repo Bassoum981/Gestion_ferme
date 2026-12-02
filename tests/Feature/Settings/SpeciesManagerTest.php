@@ -44,6 +44,7 @@ test('l\'admin crée une volaille', function () {
     Livewire::test(SpeciesManager::class)
         ->call('create')
         ->set('form.name', 'Caille')
+        ->set('form.code', 'cai')
         ->set('form.category', 'poultry')
         ->set('form.incubation_days', '17')
         ->set('form.laying_start_weeks', '6')
@@ -54,6 +55,7 @@ test('l\'admin crée une volaille', function () {
 
     $species = Species::where('name', 'Caille')->sole();
     expect($species->category)->toBe(SpeciesCategory::Poultry)
+        ->and($species->code)->toBe('CAI')
         ->and($species->incubation_days)->toBe(17);
 });
 
@@ -144,3 +146,38 @@ test('chaque action vérifie l\'autorisation, pas seulement l\'ouverture de la p
     'save' => ['save', []],
     'archive' => ['archive', ['id']],
 ]);
+
+test('l\'abréviation est obligatoire pour une volaille : 3 lettres, unique', function () {
+    $this->actingAs(User::factory()->admin()->create());
+    Species::factory()->create(['code' => 'PIN']);
+
+    Livewire::test(SpeciesManager::class)
+        ->call('create')
+        ->set('form.name', 'Dinde')
+        ->set('form.category', 'poultry')
+        ->call('save')
+        ->assertHasErrors(['form.code' => 'required'])
+        ->set('form.code', 'DI1')
+        ->call('save')
+        ->assertHasErrors(['form.code' => 'regex'])
+        ->set('form.code', 'pin')
+        ->call('save')
+        ->assertHasErrors(['form.code' => 'unique']);
+});
+
+test('un ruminant n\'a pas d\'abréviation', function () {
+    $this->actingAs(User::factory()->admin()->create());
+
+    Livewire::test(SpeciesManager::class)
+        ->call('create')
+        ->set('form.name', 'Caprin')
+        ->set('form.category', 'livestock')
+        ->call('save')
+        ->assertHasNoErrors()
+        ->call('create')
+        ->set('form.name', 'Porcin')
+        ->set('form.category', 'livestock')
+        ->set('form.code', 'POR')
+        ->call('save')
+        ->assertHasErrors(['form.code' => 'prohibited']);
+});

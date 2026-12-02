@@ -26,13 +26,14 @@ class SettingsSeeder extends Seeder
     {
         $species = [];
         foreach ([
-            ['Caille', SpeciesCategory::Poultry, 17, 6],
-            ['Pintade', SpeciesCategory::Poultry, 27, 28],
-            ['Poulet Goliath', SpeciesCategory::Poultry, 21, 22],
-            ['Bovin', SpeciesCategory::Livestock, null, null],
-            ['Ovin', SpeciesCategory::Livestock, null, null],
-        ] as [$name, $category, $incubationDays, $layingWeeks]) {
+            ['Caille', 'CAI', SpeciesCategory::Poultry, 17, 6],
+            ['Pintade', 'PIN', SpeciesCategory::Poultry, 27, 28],
+            ['Poulet Goliath', 'GOL', SpeciesCategory::Poultry, 21, 22],
+            ['Bovin', null, SpeciesCategory::Livestock, null, null],
+            ['Ovin', null, SpeciesCategory::Livestock, null, null],
+        ] as [$name, $code, $category, $incubationDays, $layingWeeks]) {
             $species[$name] = Species::withTrashed()->firstOrCreate(['name' => $name], [
+                'code' => $code,
                 'category' => $category,
                 'incubation_days' => $incubationDays,
                 'laying_start_weeks' => $layingWeeks,

@@ -10,6 +10,9 @@
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-2">
                             <span class="font-medium">{{ $species->name }}</span>
+                            @if ($species->code)
+                                <span class="font-mono text-xs text-gray-500 dark:text-gray-400">{{ $species->code }}</span>
+                            @endif
                             <x-badge>{{ $species->category->label() }}</x-badge>
                             @unless ($species->is_active)
                                 <x-badge color="muted">Inactive</x-badge>
@@ -58,6 +61,12 @@
             </div>
 
             @if ($form->category === \App\Enums\SpeciesCategory::Poultry->value)
+                <div>
+                    <x-input-label for="code" value="Abréviation (3 lettres, préfixe des codes de lot)" />
+                    <x-text-input wire:model="form.code" id="code" class="mt-1 block w-28 font-mono uppercase" maxlength="3" placeholder="CAI" />
+                    <x-input-error :messages="$errors->get('form.code')" class="mt-2" />
+                </div>
+
                 <div class="grid grid-cols-2 gap-4">
                     <div>
                         <x-input-label for="incubation_days" value="Incubation (jours)" />

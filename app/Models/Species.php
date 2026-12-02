@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * @property int $id
  * @property string $name
+ * @property string|null $code Abréviation (3 lettres), préfixe des codes de lot
  * @property SpeciesCategory $category
  * @property int|null $incubation_days
  * @property int|null $laying_start_weeks
@@ -35,6 +36,7 @@ class Species extends Model
     /** @var list<string> */
     protected $fillable = [
         'name',
+        'code',
         'category',
         'incubation_days',
         'laying_start_weeks',

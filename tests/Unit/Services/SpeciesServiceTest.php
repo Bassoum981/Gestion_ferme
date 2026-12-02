@@ -9,12 +9,13 @@ use App\Repositories\Eloquent\EloquentSpeciesRepository;
 use App\Services\SpeciesService;
 
 /**
- * @return array{name: string, category: SpeciesCategory, incubation_days: ?int, laying_start_weeks: ?int, is_active: bool}
+ * @return array{name: string, code: ?string, category: SpeciesCategory, incubation_days: ?int, laying_start_weeks: ?int, is_active: bool}
  */
 function speciesData(array $overrides = []): array
 {
     return array_merge([
         'name' => 'Caille',
+        'code' => 'cai',
         'category' => SpeciesCategory::Poultry,
         'incubation_days' => 17,
         'laying_start_weeks' => 6,
@@ -26,6 +27,7 @@ test('crée une volaille avec ses données d\'incubation, nom nettoyé', functio
     $species = app(SpeciesService::class)->create(speciesData(['name' => '  Caille  ']));
 
     expect($species->name)->toBe('Caille')
+        ->and($species->code)->toBe('CAI')
         ->and($species->incubation_days)->toBe(17)
         ->and($species->canBeIncubated())->toBeTrue();
 });
@@ -36,7 +38,8 @@ test('efface incubation et ponte pour un ruminant, même si elles sont fournies'
         'category' => SpeciesCategory::Livestock,
     ]));
 
-    expect($species->incubation_days)->toBeNull()
+    expect($species->code)->toBeNull()
+        ->and($species->incubation_days)->toBeNull()
         ->and($species->laying_start_weeks)->toBeNull()
         ->and($species->canBeIncubated())->toBeFalse();
 });

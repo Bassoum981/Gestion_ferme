@@ -18,6 +18,7 @@ class SpeciesFactory extends Factory
     {
         return [
             'name' => 'Volaille '.fake()->unique()->numerify('####'),
+            'code' => strtoupper(fake()->unique()->lexify('???')),
             'category' => SpeciesCategory::Poultry,
             'incubation_days' => 21,
             'laying_start_weeks' => 20,
@@ -29,6 +30,7 @@ class SpeciesFactory extends Factory
     {
         return $this->state(fn () => [
             'name' => 'Ruminant '.fake()->unique()->numerify('####'),
+            'code' => null,
             'category' => SpeciesCategory::Livestock,
             'incubation_days' => null,
             'laying_start_weeks' => null,

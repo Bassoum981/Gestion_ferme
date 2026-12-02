@@ -19,7 +19,7 @@ class SpeciesService
     ) {}
 
     /**
-     * @param  array{name: string, category: SpeciesCategory, incubation_days: ?int, laying_start_weeks: ?int, is_active: bool}  $data
+     * @param  array{name: string, code: ?string, category: SpeciesCategory, incubation_days: ?int, laying_start_weeks: ?int, is_active: bool}  $data
      */
     public function create(array $data): Species
     {
@@ -27,7 +27,7 @@ class SpeciesService
     }
 
     /**
-     * @param  array{name: string, category: SpeciesCategory, incubation_days: ?int, laying_start_weeks: ?int, is_active: bool}  $data
+     * @param  array{name: string, code: ?string, category: SpeciesCategory, incubation_days: ?int, laying_start_weeks: ?int, is_active: bool}  $data
      */
     public function update(Species $species, array $data): Species
     {
@@ -51,17 +51,20 @@ class SpeciesService
     }
 
     /**
-     * Les données d'incubation et de ponte n'ont de sens que pour les volailles :
+     * Le code, les données d'incubation et de ponte n'ont de sens que pour les volailles :
      * on les efface pour un ruminant, même si la validation a été contournée.
      *
-     * @param  array{name: string, category: SpeciesCategory, incubation_days: ?int, laying_start_weeks: ?int, is_active: bool}  $data
-     * @return array{name: string, category: SpeciesCategory, incubation_days: ?int, laying_start_weeks: ?int, is_active: bool}
+     * @param  array{name: string, code: ?string, category: SpeciesCategory, incubation_days: ?int, laying_start_weeks: ?int, is_active: bool}  $data
+     * @return array{name: string, code: ?string, category: SpeciesCategory, incubation_days: ?int, laying_start_weeks: ?int, is_active: bool}
      */
     private function normalize(array $data): array
     {
         $data['name'] = trim($data['name']);
+        $data['code'] = $data['code'] !== null ? strtoupper(trim($data['code'])) : null;
 
+        // Les ruminants n'ont ni lots (donc pas de code), ni incubation, ni ponte.
         if ($data['category'] === SpeciesCategory::Livestock) {
+            $data['code'] = null;
             $data['incubation_days'] = null;
             $data['laying_start_weeks'] = null;
         }

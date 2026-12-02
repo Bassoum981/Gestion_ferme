@@ -15,6 +15,8 @@ class SpeciesForm extends Form
 {
     public string $name = '';
 
+    public string $code = '';
+
     public string $category = 'poultry';
 
     public int|string|null $incubation_days = null;
@@ -38,6 +40,7 @@ class SpeciesForm extends Form
     public function fillFrom(Species $species): void
     {
         $this->name = $species->name;
+        $this->code = $species->code ?? '';
         $this->category = $species->category->value;
         $this->incubation_days = $species->incubation_days;
         $this->laying_start_weeks = $species->laying_start_weeks;
@@ -54,6 +57,13 @@ class SpeciesForm extends Form
         return [
             // Unicité vérifiée y compris parmi les espèces archivées (contrainte en base).
             'name' => ['required', 'string', 'max:100', Rule::unique('species', 'name')->ignore($this->ignoreId)],
+            // Préfixe des codes de lot : 3 lettres majuscules, unique, obligatoire pour une volaille.
+            'code' => [
+                Rule::requiredIf(fn (): bool => ! $isLivestock()),
+                'nullable', 'string', 'regex:/^[A-Za-z]{3}$/',
+                Rule::unique('species', 'code')->ignore($this->ignoreId),
+                Rule::prohibitedIf($isLivestock),
+            ],
             'category' => ['required', Rule::enum(SpeciesCategory::class)],
             'incubation_days' => ['nullable', 'integer', 'min:1', 'max:60', Rule::prohibitedIf($isLivestock)],
             'laying_start_weeks' => ['nullable', 'integer', 'min:1', 'max:104', Rule::prohibitedIf($isLivestock)],
@@ -68,6 +78,8 @@ class SpeciesForm extends Form
     {
         return [
             'incubation_days.prohibited' => 'La durée d\'incubation est réservée aux volailles.',
+            'code.regex' => 'L\'abréviation doit contenir exactement 3 lettres (ex. CAI).',
+            'code.prohibited' => 'L\'abréviation est réservée aux volailles.',
             'laying_start_weeks.prohibited' => 'L\'âge d\'entrée en ponte est réservé aux volailles.',
         ];
     }
@@ -79,6 +91,7 @@ class SpeciesForm extends Form
     {
         return [
             'name' => 'nom',
+            'code' => 'abréviation',
             'category' => 'famille',
             'incubation_days' => 'durée d\'incubation',
             'laying_start_weeks' => 'âge d\'entrée en ponte',
@@ -88,12 +101,13 @@ class SpeciesForm extends Form
     /**
      * Données typées pour SpeciesService (après validation).
      *
-     * @return array{name: string, category: SpeciesCategory, incubation_days: ?int, laying_start_weeks: ?int, is_active: bool}
+     * @return array{name: string, code: ?string, category: SpeciesCategory, incubation_days: ?int, laying_start_weeks: ?int, is_active: bool}
      */
     public function toData(): array
     {
         return [
             'name' => $this->name,
+            'code' => $this->code === '' ? null : strtoupper($this->code),
             'category' => SpeciesCategory::from($this->category),
             'incubation_days' => self::toNullableInt($this->incubation_days),
             'laying_start_weeks' => self::toNullableInt($this->laying_start_weeks),

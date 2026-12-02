@@ -16,6 +16,7 @@ test('crée les données de référence de la ferme', function () {
         ->and(Product::count())->toBe(4)
         ->and(ExpenseCategory::count())->toBe(7)
         ->and(Species::where('name', 'Caille')->sole()->incubation_days)->toBe(17)
+        ->and(Species::pluck('code', 'name')->filter()->all())->toEqual(['Caille' => 'CAI', 'Pintade' => 'PIN', 'Poulet Goliath' => 'GOL'])
         ->and(Species::where('name', 'Bovin')->sole()->canBeIncubated())->toBeFalse();
 });
 
