@@ -30,6 +30,7 @@ class AnimalFactory extends Factory
             'breed' => null,
             'birth_date' => now()->subYears(3)->toDateString(),
             'origin' => AnimalOrigin::Purchase,
+            'purchase_date' => now()->subYear()->toDateString(),
             'purchase_price' => 250000,
             'status' => AnimalStatus::Active,
         ];

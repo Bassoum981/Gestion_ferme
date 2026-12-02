@@ -79,9 +79,9 @@ Route::middleware(['auth', 'can:livestock.view'])
     ->prefix('elevage')
     ->name('livestock.')
     ->group(function () {
+        Route::get('cheptels', HerdIndex::class)->name('herds.index');
         Route::get('animaux', AnimalIndex::class)->name('animals.index');
         Route::get('animaux/{animal}', AnimalShow::class)->whereNumber('animal')->name('animals.show');
-        Route::get('cheptels', HerdIndex::class)->name('herds.index');
     });
 
 require __DIR__.'/auth.php';

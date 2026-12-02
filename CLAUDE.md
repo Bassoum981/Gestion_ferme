@@ -25,7 +25,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Sprint 5 — Incubation : terminé (2026-12-04).** `/incubation` (en cours / terminées, occupation des couveuses, mise en couveuse) et `/incubation/{id}` (mirage, éclosion → lot, échec, corrections). `IncubationService` (verrous couveuse puis espèce à la mise en couveuse, mouvement d'œufs `incubation`), `IncubationPolicy` (`record`, `updateCandling`, `updateHatch`), permission `incubation.manage` (admin). Après déploiement : relancer `RolesAndPermissionsSeeder`.
 
-**Sprint 6 — Ruminants : terminé (2026-12-05).** `/elevage/animaux` (filtres statut / cheptel / recherche, création admin), `/elevage/animaux/{id}` (fiche, généalogie, dernier poids et GMQ, gestes terrain : pesée, soin, naissance, transfert, note, mort / abattage ; corrections et annulations) et `/elevage/cheptels`. `HerdService`, `AnimalService` (verrou sur l'animal à chaque écriture), policies `HerdPolicy`, `AnimalPolicy` (`record`, `viewPurchasePrice` = `finance.view`), `AnimalEventPolicy`. Permission `livestock.manage` (admin) : relancer `RolesAndPermissionsSeeder` après déploiement. En-tête commun `<x-livestock.header active="…">`.
+**Sprint 6 — Ruminants : terminé (2026-12-05).** `/elevage/animaux` (filtres statut / cheptel / recherche, création admin), `/elevage/animaux/{id}` (fiche, généalogie, dernier poids et GMQ, gestes terrain : pesée, soin, naissance, transfert, note, mort / abattage ; corrections et annulations) et `/elevage/cheptels` (entrée du menu). `HerdService`, `AnimalService` (verrou sur l'animal à chaque écriture), policies `HerdPolicy`, `AnimalPolicy` (`record`, `viewPurchasePrice` = `finance.view`), `AnimalEventPolicy`. Permission `livestock.manage` (admin) : relancer `RolesAndPermissionsSeeder` après déploiement. En-tête commun `<x-livestock.header active="…">`.
 
 **Prochaine étape :** sprint 7 — Produits finis.
 
@@ -382,4 +382,6 @@ Un `worker` ne peut **modifier** que ses propres saisies du jour ; au-delà, seu
 | 2026-12-05 | Cheptels et fiches animaux (dont prix d'achat) gérés par l'admin (`livestock.manage`) ; prix d'achat visible avec `finance.view` seulement ; l'ouvrier saisit les événements |
 | 2026-12-05 | N° de boucle saisi à la main, obligatoire (y compris à la naissance), normalisé en majuscules, unique archives comprises (jamais réattribué) ; espèce d'un animal = espèce de son cheptel |
 | 2026-12-05 | Sorties hors vente : événements « mort » et nouveau type « abattage » (`slaughter`), qui closent la fiche |
+| 2026-12-05 | Animal acheté : date d'achat obligatoire (`purchase_date`), date de naissance facultative (si connue, antérieure à l'achat) ; né à la ferme : date de naissance obligatoire. Aucun événement avant l'arrivée à la ferme (achat, sinon naissance) |
+| 2026-12-05 | Navigation Ruminants : les cheptels d'abord (onglet et lien du menu), puis les animaux |
 | 2026-12-05 | Correction / annulation d'un événement : auteur le jour même ou admin ; annuler une mort, un abattage ou une naissance réservé à l'admin (réactivation ; archivage du petit encore vierge) ; seul le dernier transfert s'annule |

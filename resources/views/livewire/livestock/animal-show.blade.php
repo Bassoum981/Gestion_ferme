@@ -22,7 +22,7 @@
             <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
                 {{ $animal->species->name }} · {{ $animal->sex->label() }}@if ($animal->breed) · {{ $animal->breed }}@endif
                 · {{ $animal->herd->name }} ({{ $animal->herd->building->name }})
-                · {{ $animal->origin->label() }}
+                · {{ $animal->origin->label() }}@if ($animal->purchase_date) le {{ $animal->purchase_date->format('d/m/Y') }}@endif
                 @if ($animal->birth_date) · né(e) le {{ $animal->birth_date->format('d/m/Y') }} ({{ $animal->age() }})@endif
                 @if ($animal->exit_date) · sorti(e) le {{ $animal->exit_date->format('d/m/Y') }}@endif
             </p>
@@ -172,7 +172,7 @@
             <div class="grid grid-cols-2 gap-4">
                 <div>
                     <x-input-label for="event_date" value="Date" />
-                    <x-text-input wire:model="event.date" id="event_date" type="date" min="{{ $animal->birth_date?->toDateString() }}" max="{{ today()->toDateString() }}" class="mt-1 block w-full" required />
+                    <x-text-input wire:model="event.date" id="event_date" type="date" min="{{ $animal->arrivalDate()?->toDateString() }}" max="{{ today()->toDateString() }}" class="mt-1 block w-full" required />
                     <x-input-error :messages="$errors->get('event.date')" class="mt-2" />
                 </div>
                 @if ($eventKind === 'weighing' || ($eventKind === 'edit' && $event->type === 'weighing'))

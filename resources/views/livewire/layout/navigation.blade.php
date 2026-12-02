@@ -104,7 +104,7 @@ new class extends Component
             @endcan
 
             @can(\App\Enums\Permission::LivestockView->value)
-                <x-nav-link :href="route('livestock.animals.index')" :active="request()->routeIs('livestock.*')" wire:navigate>
+                <x-nav-link :href="route('livestock.herds.index')" :active="request()->routeIs('livestock.*')" wire:navigate>
                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M4 9l2-4h12l2 4M6 9v8a2 2 0 002 2h8a2 2 0 002-2V9M9 13h.01M15 13h.01M10 16h4" /></svg>
                     Ruminants
                 </x-nav-link>

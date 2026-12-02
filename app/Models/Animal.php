@@ -30,6 +30,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string|null $breed
  * @property CarbonImmutable|null $birth_date
  * @property AnimalOrigin $origin
+ * @property CarbonImmutable|null $purchase_date Date d'achat (animal acheté)
  * @property int|null $purchase_price FCFA
  * @property int|null $mother_id
  * @property int|null $father_id
@@ -59,6 +60,7 @@ class Animal extends Model
         'breed',
         'birth_date',
         'origin',
+        'purchase_date',
         'purchase_price',
         'mother_id',
         'father_id',
@@ -77,6 +79,7 @@ class Animal extends Model
             'origin' => AnimalOrigin::class,
             'status' => AnimalStatus::class,
             'birth_date' => 'immutable_date',
+            'purchase_date' => 'immutable_date',
             'exit_date' => 'immutable_date',
             'purchase_price' => 'integer',
         ];
@@ -133,6 +136,15 @@ class Animal extends Model
     public function label(): string
     {
         return $this->name ? "{$this->tag_number} · {$this->name}" : $this->tag_number;
+    }
+
+    /**
+     * Date à partir de laquelle l'animal est à la ferme : achat pour un animal acheté,
+     * sinon naissance. Aucun événement ne peut la précéder.
+     */
+    public function arrivalDate(): ?CarbonImmutable
+    {
+        return $this->purchase_date ?? $this->birth_date;
     }
 
     /**

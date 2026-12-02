@@ -1,5 +1,5 @@
 {{--
-    En-tête commun aux écrans « Ruminants » : titre, onglets Animaux / Cheptels, actions (slot).
+    En-tête commun aux écrans « Ruminants » : titre, onglets Cheptels / Animaux, actions (slot).
     L'onglet actif est passé explicitement (request()->routeIs() est faux pendant /livewire/update).
 --}}
 @props(['title', 'active', 'subtitle' => null])
@@ -20,7 +20,7 @@
         </div>
 
         <nav class="-mb-px mt-4 flex gap-5 overflow-x-auto text-sm" aria-label="Ruminants">
-            @foreach (['animals' => ['livestock.animals.index', 'Animaux'], 'herds' => ['livestock.herds.index', 'Cheptels']] as $key => [$route, $label])
+            @foreach (['herds' => ['livestock.herds.index', 'Cheptels'], 'animals' => ['livestock.animals.index', 'Animaux']] as $key => [$route, $label])
                 <a href="{{ route($route) }}" wire:navigate
                     @class([
                         'whitespace-nowrap border-b-2 pb-3 font-medium transition',

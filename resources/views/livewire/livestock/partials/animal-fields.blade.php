@@ -27,27 +27,42 @@
 </div>
 <x-input-error :messages="array_merge($errors->get('form.sex'), $errors->get('form.breed'))" class="-mt-3" />
 
-<div class="grid grid-cols-2 gap-4">
+{{-- L'origine décide des dates demandées : un animal acheté a une date d'achat, sa naissance est souvent inconnue. --}}
+<div>
+    <x-input-label for="origin" value="Origine" />
+    <x-select-input wire:model.live="form.origin" id="origin" class="mt-1 block w-full">
+        @foreach (\App\Enums\AnimalOrigin::cases() as $case)
+            <option value="{{ $case->value }}">{{ $case->label() }}</option>
+        @endforeach
+    </x-select-input>
+    <x-input-error :messages="$errors->get('form.origin')" class="mt-2" />
+</div>
+
+@if ($selectedOrigin === 'purchase')
+    <div class="grid grid-cols-2 gap-4">
+        <div>
+            <x-input-label for="purchase_date" value="Date d'achat" />
+            <x-text-input wire:model="form.purchase_date" id="purchase_date" type="date" max="{{ today()->toDateString() }}" class="mt-1 block w-full" required />
+        </div>
+        <div>
+            <x-input-label for="birth_date" value="Date de naissance (si connue)" />
+            <x-text-input wire:model="form.birth_date" id="birth_date" type="date" max="{{ today()->toDateString() }}" class="mt-1 block w-full" />
+        </div>
+    </div>
+    <x-input-error :messages="array_merge($errors->get('form.purchase_date'), $errors->get('form.birth_date'))" class="-mt-3" />
+
+    @if ($showPrice)
+        <div>
+            <x-input-label for="purchase_price" value="Prix d'achat (FCFA, facultatif)" />
+            <x-text-input wire:model="form.purchase_price" id="purchase_price" type="number" inputmode="numeric" min="0" step="1" class="mt-1 block w-full" />
+            <x-input-error :messages="$errors->get('form.purchase_price')" class="mt-2" />
+        </div>
+    @endif
+@else
     <div>
         <x-input-label for="birth_date" value="Date de naissance" />
-        <x-text-input wire:model="form.birth_date" id="birth_date" type="date" max="{{ today()->toDateString() }}" class="mt-1 block w-full" />
-    </div>
-    <div>
-        <x-input-label for="origin" value="Origine" />
-        <x-select-input wire:model.live="form.origin" id="origin" class="mt-1 block w-full">
-            @foreach (\App\Enums\AnimalOrigin::cases() as $origin)
-                <option value="{{ $origin->value }}">{{ $origin->label() }}</option>
-            @endforeach
-        </x-select-input>
-    </div>
-</div>
-<x-input-error :messages="array_merge($errors->get('form.birth_date'), $errors->get('form.origin'))" class="-mt-3" />
-
-@if ($showPrice && $selectedOrigin === 'purchase')
-    <div>
-        <x-input-label for="purchase_price" value="Prix d'achat (FCFA, facultatif)" />
-        <x-text-input wire:model="form.purchase_price" id="purchase_price" type="number" inputmode="numeric" min="0" step="1" class="mt-1 block w-full" />
-        <x-input-error :messages="$errors->get('form.purchase_price')" class="mt-2" />
+        <x-text-input wire:model="form.birth_date" id="birth_date" type="date" max="{{ today()->toDateString() }}" class="mt-1 block w-full" required />
+        <x-input-error :messages="$errors->get('form.birth_date')" class="mt-2" />
     </div>
 @endif
 

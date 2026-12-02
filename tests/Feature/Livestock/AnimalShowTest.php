@@ -23,14 +23,14 @@ test('les policies des ruminants sont enregistrées', function () {
 });
 
 test('la fiche est visible des trois rôles ; le prix d\'achat seulement de l\'admin', function () {
-    $animal = Animal::factory()->create(['purchase_price' => 987654]);
+    $animal = Animal::factory()->create(['tag_number' => 'ML-0001', 'purchase_price' => 987654]);
 
     $this->actingAs(User::factory()->admin()->create());
     $this->get(route('livestock.animals.show', $animal))->assertOk()->assertSee('987 654');
 
     foreach (['worker', 'seller'] as $role) {
         $this->actingAs(User::factory()->{$role}()->create());
-        $this->get(route('livestock.animals.show', $animal))->assertOk()->assertSee($animal->tag_number)->assertDontSee('987');
+        $this->get(route('livestock.animals.show', $animal))->assertOk()->assertSee($animal->tag_number)->assertDontSee('987 654')->assertDontSee('987654');
     }
 
     $this->get(route('livestock.animals.show', ['animal' => 999999]))->assertNotFound();

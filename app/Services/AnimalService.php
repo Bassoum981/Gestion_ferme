@@ -20,8 +20,10 @@ use Illuminate\Support\Facades\DB;
  * Ruminants suivis individuellement (CLAUDE.md, sections 4.5 et 5).
  *
  * - Fiche : n° de boucle unique (archives comprises), espèce = celle du cheptel, parents de la
- *   même espèce et du bon sexe ; prix d'achat seulement pour un animal acheté.
- * - Événements : seul un animal présent en reçoit (règle 6) ; date entre la naissance et aujourd'hui.
+ *   même espèce et du bon sexe ; né à la ferme → date de naissance obligatoire ; acheté → date
+ *   d'achat obligatoire (naissance si connue) et prix d'achat.
+ * - Événements : seul un animal présent en reçoit (règle 6) ; date entre l'arrivée à la ferme
+ *   (achat, sinon naissance) et aujourd'hui.
  *   Naissance (sur la mère) → fiche du petit ; transfert → changement de cheptel ;
  *   mort / abattage → fiche close.
  * - Annulation (suppression douce journalisée) : une sortie réactive l'animal, un transfert
@@ -36,7 +38,7 @@ class AnimalService
     ) {}
 
     /**
-     * @param  array{tag_number: string, name: ?string, herd_id: int, sex: Sex, breed: ?string, birth_date: ?CarbonImmutable, origin: AnimalOrigin, purchase_price: ?int, mother_id: ?int, father_id: ?int}  $data
+     * @param  array{tag_number: string, name: ?string, herd_id: int, sex: Sex, breed: ?string, birth_date: ?CarbonImmutable, origin: AnimalOrigin, purchase_date: ?CarbonImmutable, purchase_price: ?int, mother_id: ?int, father_id: ?int}  $data
      *
      * @throws LivestockRuleException
      */
@@ -45,7 +47,7 @@ class AnimalService
         $herd = $this->herds->findOrFail($data['herd_id']);
         $data = $this->normalize($data);
 
-        $this->assertBirthDate($data['birth_date']);
+        $this->assertDates($data['origin'], $data['birth_date'], $data['purchase_date']);
         $this->assertParents($herd->species_id, $data['mother_id'], $data['father_id'], null);
 
         return $this->guardTag($data['tag_number'], function () use ($data, $herd): Animal {
@@ -62,7 +64,7 @@ class AnimalService
     /**
      * Modification de la fiche. Le cheptel change par un transfert, le statut par un événement.
      *
-     * @param  array{tag_number: string, name: ?string, sex: Sex, breed: ?string, birth_date: ?CarbonImmutable, origin: AnimalOrigin, purchase_price: ?int, mother_id: ?int, father_id: ?int}  $data
+     * @param  array{tag_number: string, name: ?string, sex: Sex, breed: ?string, birth_date: ?CarbonImmutable, origin: AnimalOrigin, purchase_date: ?CarbonImmutable, purchase_price: ?int, mother_id: ?int, father_id: ?int}  $data
      *
      * @throws LivestockRuleException
      */
@@ -82,7 +84,7 @@ class AnimalService
                     throw LivestockRuleException::sexLocked();
                 }
 
-                $this->assertBirthDate($data['birth_date']);
+                $this->assertDates($data['origin'], $data['birth_date'], $data['purchase_date']);
                 $this->assertParents($animal->species_id, $data['mother_id'], $data['father_id'], $animal);
 
                 $this->animals->update($animal, $this->fiche($data));
@@ -205,6 +207,7 @@ class AnimalService
                     'breed' => $this->clean($data['breed']) ?? $mother->breed,
                     'birth_date' => $data['date'],
                     'origin' => AnimalOrigin::BornOnFarm,
+                    'purchase_date' => null,
                     'purchase_price' => null,
                     'mother_id' => $mother->id,
                     'father_id' => $data['father_id'],
@@ -353,8 +356,10 @@ class AnimalService
      */
     private function assertEventDate(Animal $animal, CarbonImmutable $date): void
     {
-        if ($date->isAfter(CarbonImmutable::today()) || ($animal->birth_date !== null && $date->lt($animal->birth_date))) {
-            throw LivestockRuleException::dateOutOfRange($animal->birth_date);
+        $arrival = $animal->arrivalDate();
+
+        if ($date->isAfter(CarbonImmutable::today()) || ($arrival !== null && $date->lt($arrival))) {
+            throw LivestockRuleException::dateOutOfRange($arrival);
         }
     }
 
@@ -373,12 +378,31 @@ class AnimalService
     }
 
     /**
+     * Né à la ferme : date de naissance obligatoire. Acheté : date d'achat obligatoire,
+     * date de naissance facultative (souvent inconnue) mais antérieure à l'achat si connue.
+     *
      * @throws LivestockRuleException
      */
-    private function assertBirthDate(?CarbonImmutable $birthDate): void
+    private function assertDates(AnimalOrigin $origin, ?CarbonImmutable $birthDate, ?CarbonImmutable $purchaseDate): void
     {
         if ($birthDate !== null && $birthDate->isAfter(CarbonImmutable::today())) {
             throw LivestockRuleException::birthDateInFuture();
+        }
+
+        if ($origin === AnimalOrigin::BornOnFarm) {
+            if ($birthDate === null) {
+                throw LivestockRuleException::birthDateRequired();
+            }
+
+            return;
+        }
+
+        if ($purchaseDate === null) {
+            throw LivestockRuleException::purchaseDateRequired();
+        }
+
+        if ($purchaseDate->isAfter(CarbonImmutable::today()) || ($birthDate !== null && $purchaseDate->lt($birthDate))) {
+            throw LivestockRuleException::purchaseDateInvalid();
         }
     }
 
@@ -437,8 +461,9 @@ class AnimalService
         $data['name'] = $this->clean($data['name']);
         $data['breed'] = $this->clean($data['breed']);
 
-        // Le prix d'achat n'a de sens que pour un animal acheté.
+        // Date et prix d'achat n'ont de sens que pour un animal acheté.
         if ($data['origin'] !== AnimalOrigin::Purchase) {
+            $data['purchase_date'] = null;
             $data['purchase_price'] = null;
         }
 
@@ -454,7 +479,7 @@ class AnimalService
     private function fiche(array $data): array
     {
         return array_intersect_key($data, array_flip([
-            'tag_number', 'name', 'sex', 'breed', 'birth_date', 'origin', 'purchase_price', 'mother_id', 'father_id',
+            'tag_number', 'name', 'sex', 'breed', 'birth_date', 'origin', 'purchase_date', 'purchase_price', 'mother_id', 'father_id',
         ]));
     }
 

@@ -42,13 +42,28 @@ class LivestockRuleException extends BusinessRuleException
     public static function dateOutOfRange(?CarbonInterface $from): self
     {
         return $from
-            ? new self('La date doit être comprise entre la naissance ('.$from->format('d/m/Y').") et aujourd'hui.")
+            ? new self("La date doit être comprise entre l'arrivée de l'animal à la ferme (".$from->format('d/m/Y').") et aujourd'hui.")
             : new self('La date ne peut pas être dans le futur.');
     }
 
     public static function birthDateInFuture(): self
     {
         return new self('La date de naissance ne peut pas être dans le futur.');
+    }
+
+    public static function birthDateRequired(): self
+    {
+        return new self('La date de naissance est obligatoire pour un animal né à la ferme.');
+    }
+
+    public static function purchaseDateRequired(): self
+    {
+        return new self("La date d'achat est obligatoire pour un animal acheté.");
+    }
+
+    public static function purchaseDateInvalid(): self
+    {
+        return new self("La date d'achat doit être postérieure à la naissance et ne peut pas être dans le futur.");
     }
 
     public static function weightRequired(): self

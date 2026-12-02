@@ -24,7 +24,7 @@ function animals(): AnimalService
 
 /**
  * @param  array<string, mixed>  $overrides
- * @return array{tag_number: string, name: ?string, herd_id: int, sex: Sex, breed: ?string, birth_date: ?CarbonImmutable, origin: AnimalOrigin, purchase_price: ?int, mother_id: ?int, father_id: ?int}
+ * @return array{tag_number: string, name: ?string, herd_id: int, sex: Sex, breed: ?string, birth_date: ?CarbonImmutable, origin: AnimalOrigin, purchase_date: ?CarbonImmutable, purchase_price: ?int, mother_id: ?int, father_id: ?int}
  */
 function animalData(Herd $herd, array $overrides = []): array
 {
@@ -36,6 +36,7 @@ function animalData(Herd $herd, array $overrides = []): array
         'breed' => 'Zébu',
         'birth_date' => CarbonImmutable::today()->subYears(3),
         'origin' => AnimalOrigin::Purchase,
+        'purchase_date' => CarbonImmutable::today()->subYear(),
         'purchase_price' => 300000,
         'mother_id' => null,
         'father_id' => null,
@@ -68,11 +69,39 @@ test('une fiche prend l\'espèce du cheptel, un n° de boucle normalisé et uniq
     expect(fn () => animals()->create(animalData($herd, ['tag_number' => 'ML-0001'])))->toThrow(LivestockRuleException::class);
 });
 
-test('le prix d\'achat est effacé pour un animal né à la ferme', function () {
+test('date et prix d\'achat sont effacés pour un animal né à la ferme', function () {
     $animal = animals()->create(animalData(Herd::factory()->create(), ['origin' => AnimalOrigin::BornOnFarm, 'purchase_price' => 1000]));
 
     expect($animal->purchase_price)->toBeNull()
+        ->and($animal->purchase_date)->toBeNull()
         ->and($animal->toArray())->not->toHaveKey('purchase_price');
+});
+
+test('acheté : date d\'achat obligatoire, naissance facultative mais antérieure à l\'achat', function () {
+    $herd = Herd::factory()->create();
+
+    $animal = animals()->create(animalData($herd, ['birth_date' => null]));
+    expect($animal->birth_date)->toBeNull()
+        ->and($animal->purchase_date->toDateString())->toBe(CarbonImmutable::today()->subYear()->toDateString());
+
+    expect(fn () => animals()->create(animalData($herd, ['purchase_date' => null])))->toThrow(LivestockRuleException::class, "date d'achat est obligatoire")
+        ->and(fn () => animals()->create(animalData($herd, ['purchase_date' => CarbonImmutable::tomorrow()])))->toThrow(LivestockRuleException::class)
+        ->and(fn () => animals()->create(animalData($herd, ['birth_date' => CarbonImmutable::today(), 'purchase_date' => CarbonImmutable::yesterday()])))->toThrow(LivestockRuleException::class);
+});
+
+test('né à la ferme : date de naissance obligatoire', function () {
+    expect(fn () => animals()->create(animalData(Herd::factory()->create(), ['origin' => AnimalOrigin::BornOnFarm, 'birth_date' => null])))
+        ->toThrow(LivestockRuleException::class, 'naissance est obligatoire');
+});
+
+test('aucun événement avant la date d\'achat', function () {
+    $animal = Animal::factory()->create(['birth_date' => null, 'purchase_date' => CarbonImmutable::today()->subMonth()->toDateString()]);
+
+    expect(fn () => animals()->recordEvent($animal, eventData(AnimalEventType::Weighing, 250, null, CarbonImmutable::today()->subMonths(2))))
+        ->toThrow(LivestockRuleException::class, "l'arrivée de l'animal");
+
+    animals()->recordEvent($animal, eventData(AnimalEventType::Weighing, 250, null, CarbonImmutable::today()->subWeek()));
+    expect($animal->events()->count())->toBe(1);
 });
 
 test('les parents doivent être de la même espèce et du bon sexe', function () {
@@ -120,7 +149,11 @@ test('pesée, vaccination, traitement, note : contenu obligatoire', function () 
 });
 
 test('la date d\'un événement est entre la naissance et aujourd\'hui', function () {
-    $animal = Animal::factory()->create(['birth_date' => CarbonImmutable::today()->subMonth()->toDateString()]);
+    $animal = Animal::factory()->create([
+        'origin' => AnimalOrigin::BornOnFarm,
+        'purchase_date' => null,
+        'birth_date' => CarbonImmutable::today()->subMonth()->toDateString(),
+    ]);
 
     expect(fn () => animals()->recordEvent($animal, eventData(AnimalEventType::Note, null, 'x', CarbonImmutable::today()->subMonths(2))))->toThrow(LivestockRuleException::class)
         ->and(fn () => animals()->recordEvent($animal, eventData(AnimalEventType::Note, null, 'x', CarbonImmutable::tomorrow())))->toThrow(LivestockRuleException::class);
