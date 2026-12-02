@@ -132,7 +132,7 @@
                 <div>
                     <x-input-label for="entry_type" value="Type de sortie" />
                     <x-select-input wire:model="entry.type" id="entry_type" class="mt-1 block w-full">
-                        @foreach (\App\Enums\BatchOutputType::cases() as $type)
+                        @foreach (array_filter(\App\Enums\BatchOutputType::cases(), fn ($case) => $case !== \App\Enums\BatchOutputType::Slaughter) as $type)
                             <option value="{{ $type->value }}">{{ $type->label() }}</option>
                         @endforeach
                     </x-select-input>

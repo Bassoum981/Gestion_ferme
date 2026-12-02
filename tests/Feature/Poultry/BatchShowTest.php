@@ -46,13 +46,13 @@ test('l\'ouvrier saisit une mortalité puis une sortie : l\'effectif est recalcu
         ->assertHasNoErrors()
         ->call('newEntry', 'output')
         ->set('entry.quantity', '16')
-        ->set('entry.type', 'slaughter')
+        ->set('entry.type', 'live_sale')
         ->call('saveEntry')
         ->assertHasNoErrors()
         ->assertSet('showEntryForm', false);
 
     expect($batch->mortalities()->sole()->cause)->toBe('Chaleur')
-        ->and($batch->outputs()->sole()->type)->toBe(BatchOutputType::Slaughter)
+        ->and($batch->outputs()->sole()->type)->toBe(BatchOutputType::LiveSale)
         ->and(Livewire::test(BatchShow::class, ['batch' => $batch->id])->get('currentCount'))->toBe(80);
 });
 
@@ -165,3 +165,18 @@ test('l\'ouvrier ne modifie, ne réforme ni ne clôture un lot', function (strin
 
     Livewire::test(BatchShow::class, ['batch' => $batch->id])->call($action)->assertForbidden();
 })->with(['editBatch', 'saveBatch', 'openCull', 'cull', 'close']);
+
+test('l\'abattage n\'est pas proposé ni accepté dans les sorties manuelles', function () {
+    $batch = showBatch();
+    $this->actingAs(User::factory()->worker()->create());
+
+    Livewire::test(BatchShow::class, ['batch' => $batch->id])
+        ->call('newEntry', 'output')
+        ->assertDontSee('<option value="slaughter">', false)
+        ->set('entry.quantity', '5')
+        ->set('entry.type', 'slaughter')
+        ->call('saveEntry')
+        ->assertHasErrors(['entry.type']);
+
+    expect($batch->outputs()->count())->toBe(0);
+});

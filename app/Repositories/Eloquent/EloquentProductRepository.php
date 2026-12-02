@@ -4,6 +4,8 @@ namespace App\Repositories\Eloquent;
 
 use App\Enums\ProductType;
 use App\Models\Product;
+use App\Models\ProductionRun;
+use App\Models\ProductStockMovement;
 use App\Repositories\Contracts\ProductRepositoryInterface;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -20,6 +22,13 @@ class EloquentProductRepository implements ProductRepositoryInterface
             ->orderBy('packagings.unit_quantity')
             ->select('products.*')
             ->get();
+    }
+
+    public function active(?ProductType $type = null): Collection
+    {
+        return $this->all()
+            ->filter(fn (Product $product): bool => $product->is_active && ($type === null || $product->type === $type))
+            ->values();
     }
 
     public function findOrFail(int $id): Product
@@ -56,7 +65,8 @@ class EloquentProductRepository implements ProductRepositoryInterface
 
     public function isInUse(Product $product): bool
     {
-        // Aucune table liée à ce stade (stock produits : sprint 7, ventes : sprint 9).
-        return false;
+        // Stock et opérations de production. À compléter : lignes de vente (sprint 9).
+        return ProductStockMovement::query()->where('product_id', $product->id)->exists()
+            || ProductionRun::query()->where('product_id', $product->id)->exists();
     }
 }

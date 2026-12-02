@@ -62,7 +62,8 @@ class BatchEntryForm extends Form
         if ($this->kind === 'mortality') {
             $rules['cause'] = ['nullable', 'string', 'max:255'];
         } else {
-            $rules['type'] = ['required', Rule::enum(BatchOutputType::class)];
+            // L'abattage passe par la mise en boîtes (Production) : pas de saisie manuelle.
+            $rules['type'] = ['required', Rule::enum(BatchOutputType::class)->except([BatchOutputType::Slaughter])];
         }
 
         return $rules;

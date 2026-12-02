@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\EggCollection;
 use App\Models\Incubation;
+use App\Models\ProductionRun;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
 
@@ -27,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
         Relation::morphMap([
             'egg_collection' => EggCollection::class,
             'incubation' => Incubation::class,
+            'production_run' => ProductionRun::class,
         ]);
     }
 }

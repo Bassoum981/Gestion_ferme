@@ -39,6 +39,9 @@ enum Permission: string
     // Conditionnement des œufs, abattage et mise en boîtes
     case ProductionRecord = 'production.record';
 
+    // Produits finis, gestion : ajustement d'inventaire, annulation d'une production erronée
+    case ProductionManage = 'production.manage';
+
     // Stock de produits finis (quantités uniquement, jamais de montants)
     case StockView = 'stock.view';
 

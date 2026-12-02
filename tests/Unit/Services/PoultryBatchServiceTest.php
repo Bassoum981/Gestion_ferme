@@ -108,7 +108,7 @@ test('aucune saisie ne peut rendre l\'effectif négatif (règle 2)', function ()
     $batch = activeBatch(10);
     batchService()->recordMortality($batch, ['date' => CarbonImmutable::today(), 'quantity' => 8, 'cause' => null, 'notes' => null]);
 
-    expect(fn () => batchService()->recordOutput($batch, ['date' => CarbonImmutable::today(), 'type' => BatchOutputType::Slaughter, 'quantity' => 3, 'notes' => null]))
+    expect(fn () => batchService()->recordOutput($batch, ['date' => CarbonImmutable::today(), 'type' => BatchOutputType::LiveSale, 'quantity' => 3, 'notes' => null]))
         ->toThrow(BatchRuleException::class, '2 oiseau(x) disponible(s), 3 demandé(s)');
 
     expect(batchService()->currentCount($batch))->toBe(2);
@@ -208,4 +208,19 @@ test('une espèce ou un bâtiment portant un lot ne peut plus être archivé', f
 
     expect(fn () => app(SpeciesService::class)->archive($batch->species))->toThrow(EntityInUseException::class)
         ->and(fn () => app(BuildingService::class)->archive($batch->building))->toThrow(EntityInUseException::class);
+});
+
+test('l\'abattage ne se saisit pas comme une sortie manuelle, ni ne se corrige depuis le lot', function () {
+    $batch = activeBatch(50);
+
+    expect(fn () => batchService()->recordOutput($batch, ['date' => CarbonImmutable::today(), 'type' => BatchOutputType::Slaughter, 'quantity' => 5, 'notes' => null]))
+        ->toThrow(BatchRuleException::class, 'mise en boîtes');
+
+    $slaughter = batchService()->recordSlaughter($batch, CarbonImmutable::today(), 10, null);
+    $sale = batchService()->recordOutput($batch, ['date' => CarbonImmutable::today(), 'type' => BatchOutputType::LiveSale, 'quantity' => 5, 'notes' => null]);
+
+    expect(fn () => batchService()->deleteEntry($slaughter))->toThrow(BatchRuleException::class)
+        ->and(fn () => batchService()->updateEntry($slaughter, ['date' => CarbonImmutable::today(), 'type' => BatchOutputType::Slaughter, 'quantity' => 9, 'notes' => null]))->toThrow(BatchRuleException::class)
+        ->and(fn () => batchService()->updateEntry($sale, ['date' => CarbonImmutable::today(), 'type' => BatchOutputType::Slaughter, 'quantity' => 5, 'notes' => null]))->toThrow(BatchRuleException::class)
+        ->and(batchService()->currentCount($batch))->toBe(35);
 });

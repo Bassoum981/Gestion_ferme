@@ -18,6 +18,13 @@ interface ProductRepositoryInterface
      */
     public function all(): Collection;
 
+    /**
+     * Produits actifs (et non archivés), éventuellement d'un type, avec espèce et conditionnement.
+     *
+     * @return Collection<int, Product>
+     */
+    public function active(?ProductType $type = null): Collection;
+
     public function findOrFail(int $id): Product;
 
     /**

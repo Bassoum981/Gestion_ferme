@@ -139,6 +139,45 @@ class PoultryBatchService
      */
     public function recordOutput(PoultryBatch $batch, array $data): BatchOutput
     {
+        // L'abattage passe par ProductStockService::boxMeat (stock de viande cohérent avec le lot).
+        if ($data['type'] === BatchOutputType::Slaughter) {
+            throw BatchRuleException::slaughterViaProduction();
+        }
+
+        return $this->createOutput($batch, $data);
+    }
+
+    /**
+     * Sortie « abattage » créée par la mise en boîtes (ProductStockService), dans sa transaction.
+     *
+     * @throws BatchRuleException
+     */
+    public function recordSlaughter(PoultryBatch $batch, CarbonImmutable $date, int $quantity, ?string $notes): BatchOutput
+    {
+        return $this->createOutput($batch, ['date' => $date, 'type' => BatchOutputType::Slaughter, 'quantity' => $quantity, 'notes' => $notes]);
+    }
+
+    /**
+     * Annulation d'une mise en boîtes : la sortie « abattage » est supprimée (douce, journalisée),
+     * l'effectif du lot est rétabli. Le lot doit être encore actif.
+     *
+     * @throws BatchRuleException
+     */
+    public function removeSlaughter(BatchOutput $output): void
+    {
+        DB::transaction(function () use ($output): void {
+            $this->lockActive($output->batch);
+            $this->batches->deleteEntry($output);
+        });
+    }
+
+    /**
+     * @param  array{date: CarbonImmutable, type: BatchOutputType, quantity: int, notes: ?string}  $data
+     *
+     * @throws BatchRuleException
+     */
+    private function createOutput(PoultryBatch $batch, array $data): BatchOutput
+    {
         return DB::transaction(function () use ($batch, $data): BatchOutput {
             $batch = $this->lockActive($batch);
             $this->assertEntryDate($batch, $data['date']);
@@ -158,6 +197,10 @@ class PoultryBatchService
      */
     public function updateEntry(BatchMortality|BatchOutput $entry, array $data): void
     {
+        if ($this->isSlaughter($entry) || ($data['type'] ?? null) === BatchOutputType::Slaughter) {
+            throw BatchRuleException::slaughterViaProduction();
+        }
+
         DB::transaction(function () use ($entry, $data): void {
             $batch = $this->lockActive($entry->batch);
             $this->assertEntryDate($batch, $data['date']);
@@ -178,6 +221,10 @@ class PoultryBatchService
      */
     public function deleteEntry(BatchMortality|BatchOutput $entry): void
     {
+        if ($this->isSlaughter($entry)) {
+            throw BatchRuleException::slaughterViaProduction();
+        }
+
         DB::transaction(function () use ($entry): void {
             $this->lockActive($entry->batch);
             $this->batches->deleteEntry($entry);
@@ -259,6 +306,11 @@ class PoultryBatchService
         }
 
         return $locked;
+    }
+
+    private function isSlaughter(BatchMortality|BatchOutput $entry): bool
+    {
+        return $entry instanceof BatchOutput && $entry->type === BatchOutputType::Slaughter;
     }
 
     /**
