@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Settings\BuildingManager;
 use App\Livewire\Settings\SpeciesManager;
 use Illuminate\Support\Facades\Route;
 
@@ -24,6 +25,7 @@ Route::middleware(['auth', 'can:settings.manage'])
     ->group(function () {
         Route::redirect('/', '/parametrage/especes')->name('index');
         Route::get('especes', SpeciesManager::class)->name('species');
+        Route::get('batiments', BuildingManager::class)->name('buildings');
     });
 
 require __DIR__.'/auth.php';

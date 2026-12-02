@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Repositories\Contracts\BuildingRepositoryInterface;
 use App\Repositories\Contracts\SpeciesRepositoryInterface;
+use App\Repositories\Eloquent\EloquentBuildingRepository;
 use App\Repositories\Eloquent\EloquentSpeciesRepository;
 use Illuminate\Support\ServiceProvider;
 
@@ -20,5 +22,6 @@ class RepositoryServiceProvider extends ServiceProvider
      */
     public array $bindings = [
         SpeciesRepositoryInterface::class => EloquentSpeciesRepository::class,
+        BuildingRepositoryInterface::class => EloquentBuildingRepository::class,
     ];
 }
