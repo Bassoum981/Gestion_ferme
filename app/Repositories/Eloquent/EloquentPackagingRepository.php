@@ -37,7 +37,7 @@ class EloquentPackagingRepository implements PackagingRepositoryInterface
 
     public function isInUse(Packaging $packaging): bool
     {
-        // Complété à l'étape « produits » (sprint 2).
-        return false;
+        // Produits, archivés compris : leur stock passé dépend de unit_quantity.
+        return $packaging->products()->withTrashed()->exists();
     }
 }

@@ -5,10 +5,12 @@ namespace App\Providers;
 use App\Repositories\Contracts\BuildingRepositoryInterface;
 use App\Repositories\Contracts\IncubatorRepositoryInterface;
 use App\Repositories\Contracts\PackagingRepositoryInterface;
+use App\Repositories\Contracts\ProductRepositoryInterface;
 use App\Repositories\Contracts\SpeciesRepositoryInterface;
 use App\Repositories\Eloquent\EloquentBuildingRepository;
 use App\Repositories\Eloquent\EloquentIncubatorRepository;
 use App\Repositories\Eloquent\EloquentPackagingRepository;
+use App\Repositories\Eloquent\EloquentProductRepository;
 use App\Repositories\Eloquent\EloquentSpeciesRepository;
 use Illuminate\Support\ServiceProvider;
 
@@ -29,5 +31,6 @@ class RepositoryServiceProvider extends ServiceProvider
         BuildingRepositoryInterface::class => EloquentBuildingRepository::class,
         IncubatorRepositoryInterface::class => EloquentIncubatorRepository::class,
         PackagingRepositoryInterface::class => EloquentPackagingRepository::class,
+        ProductRepositoryInterface::class => EloquentProductRepository::class,
     ];
 }

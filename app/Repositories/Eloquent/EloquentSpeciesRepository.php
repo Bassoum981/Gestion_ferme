@@ -50,7 +50,8 @@ class EloquentSpeciesRepository implements SpeciesRepositoryInterface
 
     public function isInUse(Species $species): bool
     {
-        // Aucune table liée à ce stade (sprint 2, étape espèces).
-        return false;
+        // Produits (archivés compris : l'historique y fait référence).
+        // À compléter : lots (sprint 3), incubations (sprint 5), cheptels et animaux (sprint 6).
+        return $species->products()->withTrashed()->exists();
     }
 }
