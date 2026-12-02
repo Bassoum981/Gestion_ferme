@@ -7,6 +7,7 @@ use App\Enums\Sex;
 use App\Models\AnimalEvent;
 use App\Models\Herd;
 use App\Repositories\Contracts\HerdRepositoryInterface;
+use App\Support\CostImputation;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -49,7 +50,8 @@ class EloquentHerdRepository implements HerdRepositoryInterface
         return $herd->animals()->withTrashed()->exists()
             || AnimalEvent::withTrashed()
                 ->where(fn ($query) => $query->where('from_herd_id', $herd->id)->orWhere('to_herd_id', $herd->id))
-                ->exists();
+                ->exists()
+            || CostImputation::exists($herd);
     }
 
     /**

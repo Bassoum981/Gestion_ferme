@@ -7,27 +7,35 @@ use App\Repositories\Contracts\BuildingRepositoryInterface;
 use App\Repositories\Contracts\EggCollectionRepositoryInterface;
 use App\Repositories\Contracts\EggStockRepositoryInterface;
 use App\Repositories\Contracts\ExpenseCategoryRepositoryInterface;
+use App\Repositories\Contracts\ExpenseRepositoryInterface;
 use App\Repositories\Contracts\HerdRepositoryInterface;
 use App\Repositories\Contracts\IncubationRepositoryInterface;
 use App\Repositories\Contracts\IncubatorRepositoryInterface;
+use App\Repositories\Contracts\InventoryItemRepositoryInterface;
+use App\Repositories\Contracts\InventoryMovementRepositoryInterface;
 use App\Repositories\Contracts\PackagingRepositoryInterface;
 use App\Repositories\Contracts\PoultryBatchRepositoryInterface;
 use App\Repositories\Contracts\ProductRepositoryInterface;
 use App\Repositories\Contracts\ProductStockRepositoryInterface;
 use App\Repositories\Contracts\SpeciesRepositoryInterface;
+use App\Repositories\Contracts\SupplierRepositoryInterface;
 use App\Repositories\Eloquent\EloquentAnimalRepository;
 use App\Repositories\Eloquent\EloquentBuildingRepository;
 use App\Repositories\Eloquent\EloquentEggCollectionRepository;
 use App\Repositories\Eloquent\EloquentEggStockRepository;
 use App\Repositories\Eloquent\EloquentExpenseCategoryRepository;
+use App\Repositories\Eloquent\EloquentExpenseRepository;
 use App\Repositories\Eloquent\EloquentHerdRepository;
 use App\Repositories\Eloquent\EloquentIncubationRepository;
 use App\Repositories\Eloquent\EloquentIncubatorRepository;
+use App\Repositories\Eloquent\EloquentInventoryItemRepository;
+use App\Repositories\Eloquent\EloquentInventoryMovementRepository;
 use App\Repositories\Eloquent\EloquentPackagingRepository;
 use App\Repositories\Eloquent\EloquentPoultryBatchRepository;
 use App\Repositories\Eloquent\EloquentProductRepository;
 use App\Repositories\Eloquent\EloquentProductStockRepository;
 use App\Repositories\Eloquent\EloquentSpeciesRepository;
+use App\Repositories\Eloquent\EloquentSupplierRepository;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -56,5 +64,9 @@ class RepositoryServiceProvider extends ServiceProvider
         HerdRepositoryInterface::class => EloquentHerdRepository::class,
         AnimalRepositoryInterface::class => EloquentAnimalRepository::class,
         ProductStockRepositoryInterface::class => EloquentProductStockRepository::class,
+        SupplierRepositoryInterface::class => EloquentSupplierRepository::class,
+        InventoryItemRepositoryInterface::class => EloquentInventoryItemRepository::class,
+        InventoryMovementRepositoryInterface::class => EloquentInventoryMovementRepository::class,
+        ExpenseRepositoryInterface::class => EloquentExpenseRepository::class,
     ];
 }

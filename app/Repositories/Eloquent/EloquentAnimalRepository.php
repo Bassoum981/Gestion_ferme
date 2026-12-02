@@ -8,6 +8,7 @@ use App\Enums\Sex;
 use App\Models\Animal;
 use App\Models\AnimalEvent;
 use App\Repositories\Contracts\AnimalRepositoryInterface;
+use App\Support\CostImputation;
 use Illuminate\Database\Eloquent\Collection;
 
 class EloquentAnimalRepository implements AnimalRepositoryInterface
@@ -62,6 +63,11 @@ class EloquentAnimalRepository implements AnimalRepositoryInterface
             ->where(fn ($query) => $query->where('mother_id', $animal->id)->orWhere('father_id', $animal->id))
             ->orderBy('birth_date')
             ->get();
+    }
+
+    public function hasCosts(Animal $animal): bool
+    {
+        return CostImputation::exists($animal);
     }
 
     public function hasOffspring(Animal $animal): bool

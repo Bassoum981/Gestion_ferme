@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\ProductType;
 use App\Enums\SpeciesCategory;
 use App\Models\ExpenseCategory;
+use App\Models\InventoryItem;
 use App\Models\Packaging;
 use App\Models\Product;
 use App\Models\Species;
@@ -67,8 +68,23 @@ class SettingsSeeder extends Seeder
             ]);
         }
 
+        $categories = [];
         foreach (['Aliment', 'Santé / vétérinaire', "Main-d'œuvre", 'Énergie', 'Transport', 'Équipement', 'Autre'] as $name) {
-            ExpenseCategory::withTrashed()->firstOrCreate(['name' => $name]);
+            $categories[$name] = ExpenseCategory::withTrashed()->firstOrCreate(['name' => $name]);
+        }
+
+        // Intrants courants ; seuils d'alerte à régler selon la consommation réelle.
+        foreach ([
+            ['Aliment ponte', 'sac', 'Aliment'],
+            ['Aliment démarrage', 'sac', 'Aliment'],
+            ['Aliment croissance', 'sac', 'Aliment'],
+            ['Vaccin Newcastle', 'dose', 'Santé / vétérinaire'],
+        ] as [$name, $unit, $category]) {
+            InventoryItem::withTrashed()->firstOrCreate(['name' => $name], [
+                'unit' => $unit,
+                'expense_category_id' => $categories[$category]->id,
+                'is_active' => true,
+            ]);
         }
     }
 }

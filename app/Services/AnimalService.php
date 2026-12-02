@@ -102,7 +102,7 @@ class AnimalService
         DB::transaction(function () use ($animal): void {
             $animal = $this->animals->lockForUpdate($animal->id);
 
-            if ($this->animals->hasEvents($animal) || $this->animals->hasOffspring($animal)) {
+            if ($this->animals->hasEvents($animal) || $this->animals->hasOffspring($animal) || $this->animals->hasCosts($animal)) {
                 throw EntityInUseException::for($animal->tag_number);
             }
 

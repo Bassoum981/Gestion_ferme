@@ -2,8 +2,11 @@
 
 namespace App\Providers;
 
+use App\Models\Animal;
 use App\Models\EggCollection;
+use App\Models\Herd;
 use App\Models\Incubation;
+use App\Models\PoultryBatch;
 use App\Models\ProductionRun;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
@@ -29,6 +32,10 @@ class AppServiceProvider extends ServiceProvider
             'egg_collection' => EggCollection::class,
             'incubation' => Incubation::class,
             'production_run' => ProductionRun::class,
+            // Cibles d'imputation des coûts (App\Enums\CostTargetType).
+            'poultry_batch' => PoultryBatch::class,
+            'herd' => Herd::class,
+            'animal' => Animal::class,
         ]);
     }
 }

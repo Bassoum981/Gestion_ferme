@@ -42,6 +42,11 @@ interface AnimalRepositoryInterface
     public function hasOffspring(Animal $animal): bool;
 
     /**
+     * Des consommations d'intrants ou des dépenses sont-elles imputées à l'animal ?
+     */
+    public function hasCosts(Animal $animal): bool;
+
+    /**
      * @param  array<string, mixed>  $attributes
      */
     public function create(array $attributes, int $herdId): Animal;

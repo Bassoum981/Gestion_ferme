@@ -2,7 +2,9 @@
 
 namespace App\Repositories\Eloquent;
 
+use App\Models\Expense;
 use App\Models\ExpenseCategory;
+use App\Models\InventoryItem;
 use App\Repositories\Contracts\ExpenseCategoryRepositoryInterface;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -37,7 +39,8 @@ class EloquentExpenseCategoryRepository implements ExpenseCategoryRepositoryInte
 
     public function isInUse(ExpenseCategory $category): bool
     {
-        // Aucune table liée à ce stade (dépenses : sprint 8).
-        return false;
+        // Dépenses (supprimées comprises) et intrants (archivés compris) rattachés à la catégorie.
+        return Expense::withTrashed()->where('expense_category_id', $category->id)->exists()
+            || InventoryItem::withTrashed()->where('expense_category_id', $category->id)->exists();
     }
 }
