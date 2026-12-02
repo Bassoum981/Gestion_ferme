@@ -1,0 +1,73 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Enums\ProductType;
+use App\Enums\SpeciesCategory;
+use App\Models\ExpenseCategory;
+use App\Models\Packaging;
+use App\Models\Product;
+use App\Models\Species;
+use Illuminate\Database\Seeder;
+
+/**
+ * Données de référence de Ferme Bassoum (CLAUDE.md, sections 1 et 9).
+ *
+ * Idempotent : chaque élément est retrouvé par son nom, jamais dupliqué ni écrasé
+ * (une valeur modifiée dans l'interface n'est pas réinitialisée).
+ *
+ * - Âges d'entrée en ponte : valeurs indicatives, à ajuster dans l'interface.
+ * - Prix des produits : créés à 0 FCFA, à renseigner par l'admin (non définis au cahier des charges).
+ * - Produits : caille uniquement (pintade et Goliath : conditionnements à décider, question ouverte n° 2).
+ */
+class SettingsSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $species = [];
+        foreach ([
+            ['Caille', SpeciesCategory::Poultry, 17, 6],
+            ['Pintade', SpeciesCategory::Poultry, 27, 28],
+            ['Poulet Goliath', SpeciesCategory::Poultry, 21, 22],
+            ['Bovin', SpeciesCategory::Livestock, null, null],
+            ['Ovin', SpeciesCategory::Livestock, null, null],
+        ] as [$name, $category, $incubationDays, $layingWeeks]) {
+            $species[$name] = Species::withTrashed()->firstOrCreate(['name' => $name], [
+                'category' => $category,
+                'incubation_days' => $incubationDays,
+                'laying_start_weeks' => $layingWeeks,
+                'is_active' => true,
+            ]);
+        }
+
+        $packagings = [];
+        foreach ([
+            'Barquette de 12' => 12,
+            'Barquette de 18' => 18,
+            'Barquette de 30' => 30,
+            'Boîte de 5 cailles' => 5,
+        ] as $name => $quantity) {
+            $packagings[$name] = Packaging::withTrashed()->firstOrCreate(['name' => $name], ['unit_quantity' => $quantity]);
+        }
+
+        foreach ([
+            [ProductType::Eggs, 'Barquette de 12'],
+            [ProductType::Eggs, 'Barquette de 18'],
+            [ProductType::Eggs, 'Barquette de 30'],
+            [ProductType::Meat, 'Boîte de 5 cailles'],
+        ] as [$type, $packaging]) {
+            Product::withTrashed()->firstOrCreate([
+                'species_id' => $species['Caille']->id,
+                'type' => $type,
+                'packaging_id' => $packagings[$packaging]->id,
+            ], [
+                'default_price' => 0,
+                'is_active' => true,
+            ]);
+        }
+
+        foreach (['Aliment', 'Santé / vétérinaire', "Main-d'œuvre", 'Énergie', 'Transport', 'Équipement', 'Autre'] as $name) {
+            ExpenseCategory::withTrashed()->firstOrCreate(['name' => $name]);
+        }
+    }
+}

@@ -11,17 +11,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## État actuel du dépôt (à tenir à jour à chaque fin de sprint)
 
-**Sprint 1 en cours — étapes 1 à 7 faites (2026-12-02) :**
-1. ✅ Sail (PHP 8.4, `compose.yaml` **sans** service MySQL) — l'app se connecte au conteneur MySQL **externe** `mon-mysql` via `DB_HOST=host.docker.internal`. App sur http://localhost:8080.
-2. ✅ Pest 5 (PHPUnit 13). Tests sur la base MySQL dédiée `gestion_ferme_testing` (`phpunit.xml`), garde-fou dans `tests/Unit/TestEnvironmentTest.php`. Base de dev : `gestion_ferme_DB`.
-3. ✅ Breeze stack Livewire : Livewire 3 + Volt (pages d'auth en Volt dans `resources/views/livewire/`), Tailwind 3, Vite 8. Les composants métier seront des classes dans `app/Livewire/`.
-4. ✅ Layout : sidebar desktop / tiroir mobile (`livewire/layout/navigation`, Volt), `<head>` commun dans `layouts/partials/head.blade.php`. Dark mode `darkMode: 'class'`, préférence `users.theme` (enum `App\Enums\Theme` light|dark|system) + script anti-flash + `localStorage` en cache. Palette tirée du logo (voir section 2, Design UI). `/register` et la page welcome supprimés, `/` → `/dashboard`. Premier admin : `AdminUserSeeder` via `config/farm.php` (`ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` dans `.env`).
-5. ✅ spatie/laravel-permission 8.5. Enums `App\Enums\Permission` (noms `domaine.action`) et `App\Enums\Role` ; **la matrice rôles → permissions est dans `Role::permissions()`** (source unique pour le seeder et les tests). `RolesAndPermissionsSeeder` idempotent (`syncPermissions`), `AdminUserSeeder` attribue le rôle `admin`. Tests : rôles semés une fois via `$seed` dans `Tests\TestCase` ; factories `->admin()`, `->worker()`, `->seller()`.
-6. ✅ spatie/laravel-activitylog **v5** (attention : API différente de v4 — `Spatie\Activitylog\Support\LogOptions`, `Models\Concerns\LogsActivity`, colonne `attribute_changes`, relation `activitiesAsSubject`). Tout modèle métier utilise le trait **`App\Models\Concerns\LogsBusinessActivity`** (fillable seulement, valeurs modifiées, log_name = table ; exclusions via `activityLogExcept()`). Secrets exclus globalement dans `config/activitylog.php`. Rétention illimitée : ne **pas** planifier `activitylog:clean`. Interface française : `lang/fr.json` + `lang/fr/*.php`, locale par défaut `fr`.
-7. ✅ Larastan 3 niveau 6 (`phpstan.neon` : app, config, database, routes ; tests Pest et vues Volt exclus) + Pint preset `laravel` (`pint.json`). Analyse à 0 erreur, **sans baseline ni ignore**.
+**Sprint 1 — Socle : terminé (2026-12-02).** Sail (PHP 8.4, MySQL externe `mon-mysql`, app http://localhost:8080), Pest sur `gestion_ferme_testing`, Breeze Livewire 3 + Volt, layout sidebar/tiroir, dark mode par utilisateur (`users.theme`), identité vert forêt + or (section 2), interface en français (`lang/fr`), spatie/permission (matrice dans `App\Enums\Role::permissions()`, `RolesAndPermissionsSeeder`), activitylog v5 (trait `LogsBusinessActivity`, API v5 : `Support\LogOptions`, colonne `attribute_changes`), Larastan niveau 6 sans baseline, Pint. Inscription publique et vérification d'e-mail supprimées ; premier admin via `AdminUserSeeder` (`.env`).
 
-**Prochaines étapes :**
-8. Bilan de fin de sprint.
+**Sprint 2 — Paramétrage : terminé (2026-12-02).** Espèces, bâtiments, couveuses, conditionnements, produits, catégories de dépenses sous `/parametrage/*` (admin, `settings.manage`).
+- **Modèle à suivre pour chaque entité** (voir `Species*`) : enum dans `app/Enums`, migration avec `created_by` + `softDeletes`, modèle avec traits `HasCreator` + `LogsBusinessActivity` + `SoftDeletes`, repository (interface `app/Repositories/Contracts` + `Eloquent*`, lié dans `RepositoryServiceProvider`), service (lève des `App\Exceptions\Domain\*`), Form Object (`app/Livewire/Forms`), policy, composant Livewire classe avec `#[Locked] $editingId` et `$this->authorize()` dans **chaque** action, tests Unit (service) + Feature (accès par rôle, validation, autorisation à chaque action).
+- Composants UI : `<x-settings.layout>`, `<x-slide-over wire:model>`, `<x-toast>` (`$this->dispatch('notify', message: …, type: 'error')`), `<x-badge>`, `<x-select-input>`.
+- Archivage = soft delete, refusé si l'élément est utilisé (`isInUse()` des repositories, **à compléter à chaque sprint qui ajoute une table liée** : lots, incubations, cheptels, stock, ventes, dépenses).
+- Données de référence : `SettingsSeeder` (idempotent ; prix produits à 0 FCFA à renseigner).
+
+**Prochaine étape :** sprint 3 — Lots de volailles.
 
 **Notes :**
 - `.env` n'est pas lisible par l'assistant via les outils de lecture (permissions) : passer par un script `php -r` si une modification est demandée.
@@ -357,4 +355,7 @@ Un `worker` ne peut **modifier** que ses propres saisies du jour ; au-delà, seu
 | 2026-12-02 | Journal d'activité : rétention illimitée (preuve en cas de litige), jamais de mot de passe journalisé, changement de thème non journalisé |
 | 2026-12-02 | Pas de vérification d'e-mail : comptes créés et garantis par l'admin (pages, routes et middleware `verified` supprimés) |
 | 2026-12-02 | Traductions françaises écrites dans le dépôt (pas de dépendance laravel-lang) |
+| 2026-12-02 | Paramétrage : archivage (soft delete) refusé si utilisé ; désactivation (`is_active`) pour espèces et produits |
+| 2026-12-02 | Nombre d'unités d'un conditionnement et identité d'un produit (espèce, type, conditionnement) figés une fois utilisés |
+| 2026-12-02 | Produits réservés aux volailles ; seed initial : produits caille uniquement, prix à 0 FCFA à renseigner |
 | 2026-12-02 | Design construit autour du logo (vert forêt + or, sidebar verte) au lieu de la palette noir/blanc/gris ; rouge toujours réservé aux alertes |
