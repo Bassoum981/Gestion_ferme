@@ -27,7 +27,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Sprint 6 — Ruminants : terminé (2026-12-05).** `/elevage/animaux` (filtres statut / cheptel / recherche, création admin), `/elevage/animaux/{id}` (fiche, généalogie, dernier poids et GMQ, gestes terrain : pesée, soin, naissance, transfert, note, mort / abattage ; corrections et annulations) et `/elevage/cheptels` (entrée du menu). `HerdService`, `AnimalService` (verrou sur l'animal à chaque écriture), policies `HerdPolicy`, `AnimalPolicy` (`record`, `viewPurchasePrice` = `finance.view`), `AnimalEventPolicy`. Permission `livestock.manage` (admin) : relancer `RolesAndPermissionsSeeder` après déploiement. En-tête commun `<x-livestock.header active="…">`.
 
-**Prochaine étape :** sprint 7 — Produits finis.
+**Sprint 7 — Produits finis : terminé (2026-12-06).** `/production` (conditionnement des œufs, abattage et mise en boîtes, historique, annulation admin ; `?lot=` pré-remplit la mise en boîtes depuis la fiche d'un lot) et `/stock-produits` (stock par produit, historique, perte, ajustement). `ProductStockService` (verrous lot → espèce → produit → opération), tables `production_runs` et `product_stock_movements` (append-only), policies `ProductionRunPolicy` (`cancel`) et `ProductStockMovementPolicy` (`recordLoss`, `adjust`). Permission `production.manage` (admin) : relancer `RolesAndPermissionsSeeder` après déploiement. L'abattage d'un lot ne se saisit plus en sortie manuelle.
+
+**Prochaine étape :** sprint 8 — Intrants & dépenses.
 
 **Notes :**
 - `.env` n'est pas lisible par l'assistant via les outils de lecture (permissions) : passer par un script `php -r` si une modification est demandée.
@@ -336,7 +338,7 @@ Un `worker` ne peut **modifier** que ses propres saisies du jour ; au-delà, seu
 ## 11. Questions ouvertes (à trancher avec Ibrahim avant le sprint concerné)
 
 - [x] Ruminants : pas de suivi laitier, vente **sur pied uniquement** (tranché le 2026-12-05)
-- [ ] Ventes de pintades / Goliath : œufs de consommation aussi, ou uniquement oiseaux / viande ? Conditionnements exacts ?
+- [x] Ventes de pintades / Goliath : rien de codé en dur, produits à créer dans Paramétrage le jour venu (tranché le 2026-12-06)
 - [ ] Prix : prix fixe par produit, ou **prix différencié par type de client** (revendeur, restaurant) ?
 - [ ] Facturation : mentions légales à faire figurer sur les factures (NIF, RCCM…) ?
 - [ ] Faut-il suivre la **paie des employés** ou seulement l'enregistrer comme dépense ?
@@ -384,4 +386,8 @@ Un `worker` ne peut **modifier** que ses propres saisies du jour ; au-delà, seu
 | 2026-12-05 | Sorties hors vente : événements « mort » et nouveau type « abattage » (`slaughter`), qui closent la fiche |
 | 2026-12-05 | Animal acheté : date d'achat obligatoire (`purchase_date`), date de naissance facultative (si connue, antérieure à l'achat) ; né à la ferme : date de naissance obligatoire. Aucun événement avant l'arrivée à la ferme (achat, sinon naissance) |
 | 2026-12-05 | Navigation Ruminants : les cheptels d'abord (onglet et lien du menu), puis les animaux |
+| 2026-12-06 | Pintades / Goliath : produits (œufs, viande, conditionnements) à paramétrer plus tard, aucun code spécifique |
+| 2026-12-06 | Mise en boîtes en boîtes entières seulement : le lot perd boîtes × contenance oiseaux, le reste demeure dans le lot |
+| 2026-12-06 | L'abattage d'un lot passe uniquement par « Abattage et mise en boîtes » : type `slaughter` retiré des sorties manuelles, non corrigeable depuis le lot (annulation depuis Production) |
+| 2026-12-06 | Produits finis : conditionnement, mise en boîtes et perte par l'ouvrier (`production.record`) ; ajustement (motif obligatoire) et annulation d'une opération (mouvements inverses, refusée si les unités ont quitté le stock) par l'admin (`production.manage`) ; stock visible des trois rôles, sans prix |
 | 2026-12-05 | Correction / annulation d'un événement : auteur le jour même ou admin ; annuler une mort, un abattage ou une naissance réservé à l'admin (réactivation ; archivage du petit encore vierge) ; seul le dernier transfert s'annule |

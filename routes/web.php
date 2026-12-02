@@ -9,6 +9,8 @@ use App\Livewire\Poultry\BatchIndex;
 use App\Livewire\Poultry\BatchShow;
 use App\Livewire\Poultry\EggCollections;
 use App\Livewire\Poultry\EggStock;
+use App\Livewire\Production\ProductionIndex;
+use App\Livewire\Production\ProductStockIndex;
 use App\Livewire\Settings\BuildingManager;
 use App\Livewire\Settings\ExpenseCategoryManager;
 use App\Livewire\Settings\IncubatorManager;
@@ -83,5 +85,17 @@ Route::middleware(['auth', 'can:livestock.view'])
         Route::get('animaux', AnimalIndex::class)->name('animals.index');
         Route::get('animaux/{animal}', AnimalShow::class)->whereNumber('animal')->name('animals.show');
     });
+
+/*
+| Produits finis : production (conditionnement, mise en boîtes) pour admin et ouvrier ;
+| stock (quantités seulement) pour les trois rôles. Actions autorisées une à une par les policies.
+*/
+Route::middleware(['auth', 'can:production.record'])
+    ->get('production', ProductionIndex::class)
+    ->name('production.index');
+
+Route::middleware(['auth', 'can:stock.view'])
+    ->get('stock-produits', ProductStockIndex::class)
+    ->name('production.stock');
 
 require __DIR__.'/auth.php';

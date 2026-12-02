@@ -96,6 +96,13 @@ new class extends Component
                 </x-nav-link>
             @endcan
 
+            @can(\App\Enums\Permission::StockView->value)
+                <x-nav-link :href="auth()->user()->can(\App\Enums\Permission::ProductionRecord->value) ? route('production.index') : route('production.stock')" :active="request()->routeIs('production.*')" wire:navigate>
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" /></svg>
+                    Produits finis
+                </x-nav-link>
+            @endcan
+
             @can(\App\Enums\Permission::IncubationRecord->value)
                 <x-nav-link :href="route('incubation.index')" :active="request()->routeIs('incubation.*')" wire:navigate>
                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3c-3.3 0-6 4.5-6 9a6 6 0 0012 0c0-4.5-2.7-9-6-9zM9.5 13l1.5-1.5 1.5 1.5 1.5-1.5" /></svg>

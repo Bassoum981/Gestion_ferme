@@ -56,6 +56,11 @@
                     <button type="button" wire:click="newEntry('output')" class="h-14 rounded-xl border border-forest-900 text-base font-semibold text-forest-900 transition hover:bg-forest-50 dark:border-gold-500 dark:text-gold-400 dark:hover:bg-gray-800">+ Sortie</button>
                 </div>
             @endcan
+            @can(\App\Enums\Permission::ProductionRecord->value)
+                <p class="text-right text-sm">
+                    <a href="{{ route('production.index', ['lot' => $batch->id]) }}" wire:navigate class="font-medium text-gold-600 hover:underline dark:text-gold-400">Abattage et mise en boîtes →</a>
+                </p>
+            @endcan
         @endif
 
         {{-- Historique --}}
