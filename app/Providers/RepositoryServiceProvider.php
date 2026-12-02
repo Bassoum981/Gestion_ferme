@@ -2,20 +2,24 @@
 
 namespace App\Providers;
 
+use App\Repositories\Contracts\AnimalRepositoryInterface;
 use App\Repositories\Contracts\BuildingRepositoryInterface;
 use App\Repositories\Contracts\EggCollectionRepositoryInterface;
 use App\Repositories\Contracts\EggStockRepositoryInterface;
 use App\Repositories\Contracts\ExpenseCategoryRepositoryInterface;
+use App\Repositories\Contracts\HerdRepositoryInterface;
 use App\Repositories\Contracts\IncubationRepositoryInterface;
 use App\Repositories\Contracts\IncubatorRepositoryInterface;
 use App\Repositories\Contracts\PackagingRepositoryInterface;
 use App\Repositories\Contracts\PoultryBatchRepositoryInterface;
 use App\Repositories\Contracts\ProductRepositoryInterface;
 use App\Repositories\Contracts\SpeciesRepositoryInterface;
+use App\Repositories\Eloquent\EloquentAnimalRepository;
 use App\Repositories\Eloquent\EloquentBuildingRepository;
 use App\Repositories\Eloquent\EloquentEggCollectionRepository;
 use App\Repositories\Eloquent\EloquentEggStockRepository;
 use App\Repositories\Eloquent\EloquentExpenseCategoryRepository;
+use App\Repositories\Eloquent\EloquentHerdRepository;
 use App\Repositories\Eloquent\EloquentIncubationRepository;
 use App\Repositories\Eloquent\EloquentIncubatorRepository;
 use App\Repositories\Eloquent\EloquentPackagingRepository;
@@ -47,5 +51,7 @@ class RepositoryServiceProvider extends ServiceProvider
         EggCollectionRepositoryInterface::class => EloquentEggCollectionRepository::class,
         EggStockRepositoryInterface::class => EloquentEggStockRepository::class,
         IncubationRepositoryInterface::class => EloquentIncubationRepository::class,
+        HerdRepositoryInterface::class => EloquentHerdRepository::class,
+        AnimalRepositoryInterface::class => EloquentAnimalRepository::class,
     ];
 }

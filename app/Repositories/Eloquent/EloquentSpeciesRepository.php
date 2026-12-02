@@ -51,10 +51,12 @@ class EloquentSpeciesRepository implements SpeciesRepositoryInterface
     public function isInUse(Species $species): bool
     {
         // Produits, lots et stock d'œufs (archivés compris : l'historique y fait référence).
-        // À compléter : cheptels et animaux (sprint 6).
+        // Volailles : produits, lots, œufs, incubations ; ruminants : cheptels et animaux.
         return $species->products()->withTrashed()->exists()
             || $species->poultryBatches()->withTrashed()->exists()
             || $species->eggStockMovements()->exists()
-            || $species->incubations()->withTrashed()->exists();
+            || $species->incubations()->withTrashed()->exists()
+            || $species->herds()->withTrashed()->exists()
+            || $species->animals()->withTrashed()->exists();
     }
 }

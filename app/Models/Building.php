@@ -49,4 +49,12 @@ class Building extends Model
     {
         return $this->hasMany(PoultryBatch::class);
     }
+
+    /**
+     * @return HasMany<Herd, $this>
+     */
+    public function herds(): HasMany
+    {
+        return $this->hasMany(Herd::class);
+    }
 }

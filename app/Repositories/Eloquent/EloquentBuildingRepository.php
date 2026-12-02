@@ -37,7 +37,8 @@ class EloquentBuildingRepository implements BuildingRepositoryInterface
 
     public function isInUse(Building $building): bool
     {
-        // Lots (archivés compris). À compléter : cheptels (sprint 6).
-        return $building->poultryBatches()->withTrashed()->exists();
+        // Lots et cheptels (archivés compris).
+        return $building->poultryBatches()->withTrashed()->exists()
+            || $building->herds()->withTrashed()->exists();
     }
 }

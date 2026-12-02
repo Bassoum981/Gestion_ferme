@@ -32,6 +32,10 @@ enum Permission: string
     case LivestockView = 'livestock.view';
     case LivestockRecord = 'livestock.record';
 
+    // Ruminants, gestion : cheptels, fiches animaux (prix d'achat), annulation d'une sortie,
+    // correction de tout événement
+    case LivestockManage = 'livestock.manage';
+
     // Conditionnement des œufs, abattage et mise en boîtes
     case ProductionRecord = 'production.record';
 

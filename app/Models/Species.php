@@ -89,6 +89,22 @@ class Species extends Model
     }
 
     /**
+     * @return HasMany<Herd, $this>
+     */
+    public function herds(): HasMany
+    {
+        return $this->hasMany(Herd::class);
+    }
+
+    /**
+     * @return HasMany<Animal, $this>
+     */
+    public function animals(): HasMany
+    {
+        return $this->hasMany(Animal::class);
+    }
+
+    /**
      * Règle 7 (CLAUDE.md) : seule une volaille avec une durée d'incubation peut être mise en couveuse.
      */
     public function canBeIncubated(): bool
