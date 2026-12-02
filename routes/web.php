@@ -2,6 +2,7 @@
 
 use App\Livewire\Settings\BuildingManager;
 use App\Livewire\Settings\IncubatorManager;
+use App\Livewire\Settings\PackagingManager;
 use App\Livewire\Settings\SpeciesManager;
 use Illuminate\Support\Facades\Route;
 
@@ -28,6 +29,7 @@ Route::middleware(['auth', 'can:settings.manage'])
         Route::get('especes', SpeciesManager::class)->name('species');
         Route::get('batiments', BuildingManager::class)->name('buildings');
         Route::get('couveuses', IncubatorManager::class)->name('incubators');
+        Route::get('conditionnements', PackagingManager::class)->name('packagings');
     });
 
 require __DIR__.'/auth.php';
