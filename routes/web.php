@@ -1,5 +1,7 @@
 <?php
 
+use App\Livewire\Poultry\BatchIndex;
+use App\Livewire\Poultry\BatchShow;
 use App\Livewire\Settings\BuildingManager;
 use App\Livewire\Settings\ExpenseCategoryManager;
 use App\Livewire\Settings\IncubatorManager;
@@ -34,6 +36,18 @@ Route::middleware(['auth', 'can:settings.manage'])
         Route::get('conditionnements', PackagingManager::class)->name('packagings');
         Route::get('produits', ProductManager::class)->name('products');
         Route::get('categories-depenses', ExpenseCategoryManager::class)->name('expense-categories');
+    });
+
+/*
+| Aviculture : lecture pour admin, ouvrier et vendeur ; les actions (création, saisie,
+| correction, réforme) sont autorisées une à une par les policies.
+*/
+Route::middleware(['auth', 'can:poultry.view'])
+    ->prefix('aviculture')
+    ->name('poultry.')
+    ->group(function () {
+        Route::get('lots', BatchIndex::class)->name('batches.index');
+        Route::get('lots/{batch}', BatchShow::class)->whereNumber('batch')->name('batches.show');
     });
 
 require __DIR__.'/auth.php';

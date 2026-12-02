@@ -19,7 +19,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Archivage = soft delete, refusé si l'élément est utilisé (`isInUse()` des repositories, **à compléter à chaque sprint qui ajoute une table liée** : lots, incubations, cheptels, stock, ventes, dépenses).
 - Données de référence : `SettingsSeeder` (idempotent ; prix produits à 0 FCFA à renseigner).
 
-**Prochaine étape :** sprint 3 — Lots de volailles.
+**Sprint 3 — Lots de volailles : terminé (2026-12-03).** `/aviculture/lots` (liste filtrée par statut, création) et `/aviculture/lots/{id}` (fiche, saisie mortalité / sortie, correction, modification, réforme, clôture). `PoultryBatchService` (effectif calculé, verrou `lockForUpdate` sur le lot à chaque saisie), policies `PoultryBatchPolicy` (`record`, `changeStatus`) et `BatchEntryPolicy` (ouvrier : ses saisies du jour). Espèces : champ `code` (abréviation, préfixe des lots).
+
+**Prochaine étape :** sprint 4 — Œufs.
 
 **Notes :**
 - `.env` n'est pas lisible par l'assistant via les outils de lecture (permissions) : passer par un script `php -r` si une modification est demandée.
@@ -359,3 +361,7 @@ Un `worker` ne peut **modifier** que ses propres saisies du jour ; au-delà, seu
 | 2026-12-02 | Nombre d'unités d'un conditionnement et identité d'un produit (espèce, type, conditionnement) figés une fois utilisés |
 | 2026-12-02 | Produits réservés aux volailles ; seed initial : produits caille uniquement, prix à 0 FCFA à renseigner |
 | 2026-12-02 | Design construit autour du logo (vert forêt + or, sidebar verte) au lieu de la palette noir/blanc/gris ; rouge toujours réservé aux alertes |
+| 2026-12-03 | Code de lot = abréviation d'espèce (3 lettres, saisie au paramétrage) + année de début + séquence, ex. `CAI-2026-001` ; numéros jamais réutilisés |
+| 2026-12-03 | Lots : création et saisies par l'ouvrier (`poultry.record`) ; modification, réforme, clôture par l'admin (nouvelle permission `poultry.manage`) |
+| 2026-12-03 | Correction d'une mortalité / sortie : l'ouvrier sur ses saisies du jour, l'admin toujours ; suppression douce journalisée |
+| 2026-12-03 | Réforme = sortie `cull` de tout l'effectif restant puis statut `culled` ; clôture seulement à effectif 0 ; lot non actif verrouillé |

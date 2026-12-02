@@ -98,6 +98,15 @@ class PoultryBatch extends Model
         return $this->hasMany(BatchOutput::class);
     }
 
+    /**
+     * Effectif courant à partir des sommes chargées par le repository (withSum) :
+     * évite une requête par lot dans les listes. Hors liste, passer par le service.
+     */
+    public function currentCountFromSums(): int
+    {
+        return $this->initial_count - (int) $this->mortalities_sum_quantity - (int) $this->outputs_sum_quantity;
+    }
+
     public function isActive(): bool
     {
         return $this->status === BatchStatus::Active;

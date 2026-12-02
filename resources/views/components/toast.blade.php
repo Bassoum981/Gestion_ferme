@@ -2,9 +2,13 @@
     Notifications éphémères. Depuis un composant Livewire :
     $this->dispatch('notify', message: 'Espèce enregistrée.');            // succès
     $this->dispatch('notify', message: '…', type: 'error');               // erreur (rouge = alerte)
+    Après une redirection : session()->flash('notify', 'Lot créé.');
 --}}
 <div
     x-data="{ toasts: [] }"
+    @if (session('notify'))
+        x-init="$nextTick(() => $dispatch('notify', { message: @js(session('notify')) }))"
+    @endif
     x-on:notify.window="
         const toast = { id: Date.now() + Math.random(), message: $event.detail.message, type: $event.detail.type ?? 'success' };
         toasts.push(toast);
