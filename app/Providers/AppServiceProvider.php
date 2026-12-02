@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models\EggCollection;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +21,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Alias stables pour les colonnes polymorphes (source_type des mouvements de stock…) :
+        // la base ne dépend pas du nom des classes PHP. Complété à chaque sprint.
+        Relation::morphMap([
+            'egg_collection' => EggCollection::class,
+        ]);
     }
 }

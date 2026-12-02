@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Eloquent;
 
+use App\Enums\BatchPurpose;
 use App\Enums\BatchStatus;
 use App\Models\BatchMortality;
 use App\Models\BatchOutput;
@@ -22,6 +23,18 @@ class EloquentPoultryBatchRepository implements PoultryBatchRepositoryInterface
             ->when($status, fn ($query) => $query->where('status', $status))
             ->orderByDesc('start_date')
             ->orderByDesc('id')
+            ->get();
+    }
+
+    public function activeLaying(): Collection
+    {
+        return PoultryBatch::query()
+            ->with(['species', 'building'])
+            ->withSum('mortalities', 'quantity')
+            ->withSum('outputs', 'quantity')
+            ->where('status', BatchStatus::Active)
+            ->whereIn('purpose', [BatchPurpose::Laying, BatchPurpose::Breeding])
+            ->orderBy('code')
             ->get();
     }
 

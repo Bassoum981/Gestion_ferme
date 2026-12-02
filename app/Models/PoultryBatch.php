@@ -107,6 +107,22 @@ class PoultryBatch extends Model
         return $this->initial_count - (int) $this->mortalities_sum_quantity - (int) $this->outputs_sum_quantity;
     }
 
+    /**
+     * @return HasMany<EggCollection, $this>
+     */
+    public function eggCollections(): HasMany
+    {
+        return $this->hasMany(EggCollection::class);
+    }
+
+    /**
+     * Seuls les lots de ponte et de reproduction reçoivent des collectes d'œufs.
+     */
+    public function laysEggs(): bool
+    {
+        return in_array($this->purpose, [BatchPurpose::Laying, BatchPurpose::Breeding], true);
+    }
+
     public function isActive(): bool
     {
         return $this->status === BatchStatus::Active;

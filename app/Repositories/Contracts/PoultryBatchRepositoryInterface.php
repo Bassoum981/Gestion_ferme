@@ -21,6 +21,13 @@ interface PoultryBatchRepositoryInterface
      */
     public function list(?BatchStatus $status = null): Collection;
 
+    /**
+     * Lots actifs de ponte ou de reproduction (collecte d'œufs), avec sommes chargées.
+     *
+     * @return Collection<int, PoultryBatch>
+     */
+    public function activeLaying(): Collection;
+
     public function findOrFail(int $id): PoultryBatch;
 
     /**
