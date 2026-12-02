@@ -1,0 +1,17 @@
+# Analyse statique (Larastan). Lancer : ./vendor/bin/sail bin phpstan analyse
+# Niveau minimum imposé par CLAUDE.md : 6. Ne pas baisser le niveau pour faire passer l'analyse :
+# corriger le code, ou justifier une exception ciblée (ignoreErrors) avec un commentaire.
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 6
+
+    paths:
+        - app
+        - config
+        - database
+        - routes
+
+    # Les tests Pest (closures liées à $this) et les composants Volt (vues Blade)
+    # ne sont pas analysables de façon fiable ; ils sont couverts par l'exécution des tests.

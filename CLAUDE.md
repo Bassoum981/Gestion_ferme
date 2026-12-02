@@ -11,16 +11,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## État actuel du dépôt (à tenir à jour à chaque fin de sprint)
 
-**Sprint 1 en cours — étapes 1 à 6 faites (2026-12-02) :**
+**Sprint 1 en cours — étapes 1 à 7 faites (2026-12-02) :**
 1. ✅ Sail (PHP 8.4, `compose.yaml` **sans** service MySQL) — l'app se connecte au conteneur MySQL **externe** `mon-mysql` via `DB_HOST=host.docker.internal`. App sur http://localhost:8080.
 2. ✅ Pest 5 (PHPUnit 13). Tests sur la base MySQL dédiée `gestion_ferme_testing` (`phpunit.xml`), garde-fou dans `tests/Unit/TestEnvironmentTest.php`. Base de dev : `gestion_ferme_DB`.
 3. ✅ Breeze stack Livewire : Livewire 3 + Volt (pages d'auth en Volt dans `resources/views/livewire/`), Tailwind 3, Vite 8. Les composants métier seront des classes dans `app/Livewire/`.
 4. ✅ Layout : sidebar desktop / tiroir mobile (`livewire/layout/navigation`, Volt), `<head>` commun dans `layouts/partials/head.blade.php`. Dark mode `darkMode: 'class'`, préférence `users.theme` (enum `App\Enums\Theme` light|dark|system) + script anti-flash + `localStorage` en cache. Palette tirée du logo (voir section 2, Design UI). `/register` et la page welcome supprimés, `/` → `/dashboard`. Premier admin : `AdminUserSeeder` via `config/farm.php` (`ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` dans `.env`).
 5. ✅ spatie/laravel-permission 8.5. Enums `App\Enums\Permission` (noms `domaine.action`) et `App\Enums\Role` ; **la matrice rôles → permissions est dans `Role::permissions()`** (source unique pour le seeder et les tests). `RolesAndPermissionsSeeder` idempotent (`syncPermissions`), `AdminUserSeeder` attribue le rôle `admin`. Tests : rôles semés une fois via `$seed` dans `Tests\TestCase` ; factories `->admin()`, `->worker()`, `->seller()`.
 6. ✅ spatie/laravel-activitylog **v5** (attention : API différente de v4 — `Spatie\Activitylog\Support\LogOptions`, `Models\Concerns\LogsActivity`, colonne `attribute_changes`, relation `activitiesAsSubject`). Tout modèle métier utilise le trait **`App\Models\Concerns\LogsBusinessActivity`** (fillable seulement, valeurs modifiées, log_name = table ; exclusions via `activityLogExcept()`). Secrets exclus globalement dans `config/activitylog.php`. Rétention illimitée : ne **pas** planifier `activitylog:clean`. Interface française : `lang/fr.json` + `lang/fr/*.php`, locale par défaut `fr`.
+7. ✅ Larastan 3 niveau 6 (`phpstan.neon` : app, config, database, routes ; tests Pest et vues Volt exclus) + Pint preset `laravel` (`pint.json`). Analyse à 0 erreur, **sans baseline ni ignore**.
 
 **Prochaines étapes :**
-7. Larastan niveau 6 + Pint · 8. Bilan de fin de sprint.
+8. Bilan de fin de sprint.
 
 **Notes :**
 - `.env` n'est pas lisible par l'assistant via les outils de lecture (permissions) : passer par un script `php -r` si une modification est demandée.
