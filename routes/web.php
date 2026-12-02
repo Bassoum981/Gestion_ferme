@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\Settings\BuildingManager;
+use App\Livewire\Settings\ExpenseCategoryManager;
 use App\Livewire\Settings\IncubatorManager;
 use App\Livewire\Settings\PackagingManager;
 use App\Livewire\Settings\ProductManager;
@@ -32,6 +33,7 @@ Route::middleware(['auth', 'can:settings.manage'])
         Route::get('couveuses', IncubatorManager::class)->name('incubators');
         Route::get('conditionnements', PackagingManager::class)->name('packagings');
         Route::get('produits', ProductManager::class)->name('products');
+        Route::get('categories-depenses', ExpenseCategoryManager::class)->name('expense-categories');
     });
 
 require __DIR__.'/auth.php';
