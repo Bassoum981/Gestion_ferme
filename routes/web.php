@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ExpenseAttachmentController;
+use App\Http\Controllers\SaleInvoiceController;
 use App\Livewire\Expenses\ExpenseIndex;
 use App\Livewire\Incubation\IncubationIndex;
 use App\Livewire\Incubation\IncubationShow;
@@ -15,8 +16,12 @@ use App\Livewire\Poultry\EggCollections;
 use App\Livewire\Poultry\EggStock;
 use App\Livewire\Production\ProductionIndex;
 use App\Livewire\Production\ProductStockIndex;
+use App\Livewire\Sales\CustomerIndex;
+use App\Livewire\Sales\SaleIndex;
+use App\Livewire\Sales\SaleShow;
 use App\Livewire\Settings\BuildingManager;
 use App\Livewire\Settings\ExpenseCategoryManager;
+use App\Livewire\Settings\FarmSettingsManager;
 use App\Livewire\Settings\IncubatorManager;
 use App\Livewire\Settings\PackagingManager;
 use App\Livewire\Settings\ProductManager;
@@ -49,6 +54,7 @@ Route::middleware(['auth', 'can:settings.manage'])
         Route::get('conditionnements', PackagingManager::class)->name('packagings');
         Route::get('produits', ProductManager::class)->name('products');
         Route::get('categories-depenses', ExpenseCategoryManager::class)->name('expense-categories');
+        Route::get('ferme', FarmSettingsManager::class)->name('farm');
     });
 
 /*
@@ -117,5 +123,19 @@ Route::middleware(['auth', 'can:expenses.manage'])->group(function () {
         ->whereNumber('expense')
         ->name('expenses.attachment');
 });
+
+/*
+| Ventes : admin et vendeur (sales.manage). Actions réservées à l'admin (animaux, annulation,
+| suppression de paiement) autorisées une à une par SalePolicy.
+*/
+Route::middleware(['auth', 'can:sales.manage'])
+    ->prefix('ventes')
+    ->name('sales.')
+    ->group(function () {
+        Route::get('/', SaleIndex::class)->name('index');
+        Route::get('clients', CustomerIndex::class)->name('customers');
+        Route::get('{sale}', SaleShow::class)->whereNumber('sale')->name('show');
+        Route::get('{sale}/facture', SaleInvoiceController::class)->whereNumber('sale')->name('invoice');
+    });
 
 require __DIR__.'/auth.php';

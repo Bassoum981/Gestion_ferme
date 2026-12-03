@@ -103,6 +103,13 @@ new class extends Component
                 </x-nav-link>
             @endcan
 
+            @can(\App\Enums\Permission::SalesManage->value)
+                <x-nav-link :href="route('sales.index')" :active="request()->routeIs('sales.*')" wire:navigate>
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 3.75h12v16.5l-2-1.25-2 1.25-2-1.25-2 1.25-2-1.25-2 1.25V3.75zM9 8h6M9 11.5h6M9 15h3" /></svg>
+                    Ventes
+                </x-nav-link>
+            @endcan
+
             @can(\App\Enums\Permission::InventoryConsume->value)
                 <x-nav-link :href="route('inventory.index')" :active="request()->routeIs('inventory.*', 'expenses.*', 'suppliers.*')" wire:navigate>
                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M8.5 3.75h7L14 7.25c2.9 1.4 4.5 4.3 4.5 7.75a5.25 5.25 0 01-5.25 5.25h-2.5A5.25 5.25 0 015.5 15c0-3.45 1.6-6.35 4.5-7.75L8.5 3.75zM10 7.25h4" /></svg>

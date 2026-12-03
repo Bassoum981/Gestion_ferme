@@ -31,7 +31,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Sprint 8 — Intrants & dépenses : terminé (2026-12-07).** `/intrants` (stock en quantités décimales, alerte de seuil, consommation imputée et perte par l'ouvrier ; achat avec justificatif, ajustement, annulation d'achat, catalogue et valeurs par l'admin), `/depenses` (par mois / catégorie, total, justificatif) et `/intrants/fournisseurs` (admin), justificatif via `/depenses/{id}/justificatif` (disque privé `local`, `ExpensePolicy::view`). `InventoryService` (coût moyen pondéré figé sur chaque mouvement, colonne `value` en FCFA signés, verrou sur l'intrant), `ExpenseService`, `CostTargetResolver` (imputation lot / cheptel / animal, alias de morph map), `App\Support\Quantity` (millièmes entiers). Les écrans de l'ouvrier ne chargent jamais `value` (`recent(..., withValues: false)`). **Production : volume persistant pour `storage/app/private`** (justificatifs).
 
-**Prochaine étape :** sprint 9 — Ventes.
+**Sprint 9 — Ventes : terminé (2026-12-03).** `/ventes` (filtres toutes / brouillons / non soldées / annulées, recherche, créances, création d'un brouillon), `/ventes/{id}` (lignes, remise, confirmation, paiements, annulation), `/ventes/clients`, facture PDF `/ventes/{id}/facture` (dompdf, vente confirmée ou annulée), mentions de facture dans `/parametrage/ferme`. `SaleService` (verrous vente → produits → animaux), `CustomerService`, `FarmSettingService` ; tables `customers`, `sales`, `sale_items` (morph `product` / `animal`), `payments`, `farm_settings`. Policies `SalePolicy` (`update` = brouillon, `addAnimal`, `recordPayment`, `deletePayment`, `cancel`), `CustomerPolicy`, `FarmSettingPolicy`. Permission `sales.supervise` (admin) : relancer `RolesAndPermissionsSeeder` après déploiement. Journal d'audit : `activityLogExtra()` pour tracer les attributs fixés par les services.
+
+**Prochaine étape :** sprint 10 — Dashboard (décisions déjà prises, voir journal du 2026-12-03).
 
 **Notes :**
 - `.env` n'est pas lisible par l'assistant via les outils de lecture (permissions) : passer par un script `php -r` si une modification est demandée.
@@ -341,8 +343,8 @@ Un `worker` ne peut **modifier** que ses propres saisies du jour ; au-delà, seu
 
 - [x] Ruminants : pas de suivi laitier, vente **sur pied uniquement** (tranché le 2026-12-05)
 - [x] Ventes de pintades / Goliath : rien de codé en dur, produits à créer dans Paramétrage le jour venu (tranché le 2026-12-06)
-- [ ] Prix : prix fixe par produit, ou **prix différencié par type de client** (revendeur, restaurant) ?
-- [ ] Facturation : mentions légales à faire figurer sur les factures (NIF, RCCM…) ?
+- [x] Prix : prix fixe par produit + remise globale motivée à la vente (tranché le 2026-12-03)
+- [x] Facturation : mentions paramétrables (nom, adresse, téléphone, e-mail, NIF, RCCM, pied de page) dans Paramétrage (tranché le 2026-12-03)
 - [x] Paie des employés : simple dépense « Main-d'œuvre », pas de module de paie (tranché le 2026-12-07)
 
 ## 12. Journal des décisions
@@ -400,3 +402,11 @@ Un `worker` ne peut **modifier** que ses propres saisies du jour ; au-delà, seu
 | 2026-12-07 | Annulation d'un achat : mouvement inverse (`reverses_id`) + suppression douce de la dépense, refusée si la quantité n'est plus en stock |
 | 2026-12-07 | Justificatifs : PDF / JPEG / PNG / WebP, 5 Mo, disque privé, téléchargement autorisé ; conservés à la suppression d'une dépense, remplacés sinon ; une dépense d'achat ne se modifie / supprime pas seule (justificatif seulement) |
 | 2026-12-07 | Cheptel ou animal portant des coûts imputés : archivage refusé |
+| 2026-12-03 | Ventes avant le tableau de bord : l'ordre des sprints est conservé |
+| 2026-12-03 | Prix : catalogue repris côté serveur à la confirmation ; remise globale en FCFA avec motif obligatoire, accordable par le vendeur |
+| 2026-12-03 | Animaux vendus sur pied : ligne et prix saisis par l'admin seul (`sales.supervise`) ; l'animal passe « vendu » à la confirmation (date de vente ≥ arrivée et dernier événement) |
+| 2026-12-03 | Numéro de vente attribué à la confirmation (pas de trou laissé par un brouillon supprimé) ; brouillon supprimable, vente confirmée jamais |
+| 2026-12-03 | Confirmation refusée si un produit a un prix à 0 FCFA |
+| 2026-12-03 | Annulation d'une vente confirmée : admin, motif, refusée tant qu'il reste des paiements (suppression d'un paiement : admin, journalisée) ; remboursement hors application |
+| 2026-12-03 | Facture : mentions de la ferme paramétrables, logo ; facture d'une vente annulée marquée « ANNULÉE » |
+| 2026-12-03 | Sprint 10 (à venir) : seuil d'alerte de chute de ponte réglable dans Paramétrage (15 % par défaut) ; tableau de bord réservé à l'admin ; exports CSV dépenses, mouvements d'intrants, collectes / lots, ruminants |
