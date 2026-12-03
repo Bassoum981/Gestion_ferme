@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Policies\ProductPolicy;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
+use Spatie\Activitylog\Models\Activity;
 
 test('la policy des produits est enregistrée', function () {
     expect(Gate::getPolicyFor(Product::class))->toBeInstanceOf(ProductPolicy::class);
@@ -95,3 +96,11 @@ test('chaque action vérifie l\'autorisation', function (string $action, bool $w
     'save' => ['save', false],
     'archive' => ['archive', true],
 ]);
+
+test('alias polymorphe « product » conservé : le journal d\'activité reste rattaché aux produits', function () {
+    $this->actingAs(User::factory()->admin()->create());
+    $product = Product::factory()->create();
+
+    expect($product->getMorphClass())->toBe('product')
+        ->and(Activity::query()->where('subject_type', 'product')->where('subject_id', $product->id)->sole()->subject->is($product))->toBeTrue();
+});

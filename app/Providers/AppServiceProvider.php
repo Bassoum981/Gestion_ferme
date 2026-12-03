@@ -7,6 +7,7 @@ use App\Models\EggCollection;
 use App\Models\Herd;
 use App\Models\Incubation;
 use App\Models\PoultryBatch;
+use App\Models\Product;
 use App\Models\Revenue;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
@@ -33,6 +34,9 @@ class AppServiceProvider extends ServiceProvider
             'incubation' => Incubation::class,
             // Recette : source des sorties d'œufs vendus.
             'revenue' => Revenue::class,
+            // Produit : alias en place depuis le sprint 9, conservé pour que le journal d'activité
+            // (subject_type = 'product') reste rattaché aux produits.
+            'product' => Product::class,
             // Cibles d'imputation des coûts (App\Enums\CostTargetType).
             'poultry_batch' => PoultryBatch::class,
             'herd' => Herd::class,
