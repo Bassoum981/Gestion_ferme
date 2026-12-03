@@ -1,7 +1,10 @@
 <?php
 
+use App\Http\Controllers\CsvExportController;
 use App\Http\Controllers\ExpenseAttachmentController;
+use App\Livewire\Dashboard\DashboardPage;
 use App\Livewire\Expenses\ExpenseIndex;
+use App\Livewire\Exports\ExportIndex;
 use App\Livewire\Incubation\IncubationIndex;
 use App\Livewire\Incubation\IncubationShow;
 use App\Livewire\Inventory\InventoryIndex;
@@ -16,6 +19,7 @@ use App\Livewire\Poultry\EggStock;
 use App\Livewire\Sales\CustomerIndex;
 use App\Livewire\Sales\RevenueIndex;
 use App\Livewire\Sales\RevenueShow;
+use App\Livewire\Settings\AlertSettingsManager;
 use App\Livewire\Settings\BuildingManager;
 use App\Livewire\Settings\ExpenseCategoryManager;
 use App\Livewire\Settings\IncubatorManager;
@@ -27,7 +31,8 @@ use Illuminate\Support\Facades\Route;
 // Pas de page vitrine : l'accueil mène au tableau de bord (ou à la connexion si non connecté).
 Route::redirect('/', '/dashboard');
 
-Route::view('dashboard', 'dashboard')
+// Tableau de bord complet pour l'admin ; raccourcis et alertes sans montant pour les autres rôles.
+Route::get('dashboard', DashboardPage::class)
     ->middleware(['auth'])
     ->name('dashboard');
 
@@ -50,6 +55,7 @@ Route::middleware(['auth', 'can:settings.manage'])
         Route::get('conditionnements', PackagingManager::class)->name('packagings');
         Route::get('produits', ProductManager::class)->name('products');
         Route::get('categories-depenses', ExpenseCategoryManager::class)->name('expense-categories');
+        Route::get('alertes', AlertSettingsManager::class)->name('alerts');
     });
 
 /*
@@ -118,6 +124,17 @@ Route::middleware(['auth', 'can:sales.manage'])
         Route::get('/', RevenueIndex::class)->name('index');
         Route::get('clients', CustomerIndex::class)->name('customers');
         Route::get('{revenue}', RevenueShow::class)->whereNumber('revenue')->name('show');
+    });
+
+/*
+| Exports CSV : admin seulement (finance.view), les fichiers portent des montants.
+*/
+Route::middleware(['auth', 'can:finance.view'])
+    ->prefix('exports')
+    ->name('exports.')
+    ->group(function () {
+        Route::get('/', ExportIndex::class)->name('index');
+        Route::get('{type}', CsvExportController::class)->where('type', '[a-z-]+')->name('download');
     });
 
 require __DIR__.'/auth.php';

@@ -54,6 +54,13 @@
             @endcan
         </div>
 
+        @if ($weightChart)
+            <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+                <p class="text-sm font-medium">Courbe de poids</p>
+                <x-chart :config="$weightChart" wire:key="weight-chart-{{ md5(json_encode($weightChart)) }}" />
+            </div>
+        @endif
+
         {{-- Saisie terrain : gros boutons --}}
         @if ($animal->isActive())
             @can('record', $animal)

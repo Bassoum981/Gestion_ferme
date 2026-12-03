@@ -252,9 +252,22 @@ class AnimalShow extends Component
 
     public function render(): View
     {
+        // Courbe de poids : pesées dans l'ordre chronologique (les événements sont du plus récent au plus ancien).
+        $weighings = $this->events
+            ->filter(fn (AnimalEvent $event): bool => $event->type === AnimalEventType::Weighing && $event->value !== null)
+            ->reverse()
+            ->values();
+
         return view('livewire.livestock.animal-show', [
             'dailyGain' => app(AnimalService::class)->averageDailyGain($this->events),
             'lastWeighing' => $this->events->firstWhere('type', AnimalEventType::Weighing),
+            'weightChart' => $weighings->count() < 2 ? null : [
+                'type' => 'line',
+                'format' => 'kg',
+                'colors' => ['forest'],
+                'categories' => $weighings->map(fn (AnimalEvent $event): string => $event->date->format('d/m/Y'))->all(),
+                'series' => [['name' => 'Poids', 'data' => $weighings->map(fn (AnimalEvent $event): float => (float) $event->value)->all()]],
+            ],
         ])->title('Animal '.$this->animal->tag_number);
     }
 
