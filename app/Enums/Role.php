@@ -46,8 +46,6 @@ enum Role: string
                 Permission::IncubationRecord,
                 Permission::LivestockView,
                 Permission::LivestockRecord,
-                Permission::ProductionRecord,
-                Permission::StockView,
                 Permission::InventoryConsume,
             ],
 
@@ -55,7 +53,6 @@ enum Role: string
             self::Seller => [
                 Permission::PoultryView,
                 Permission::LivestockView,
-                Permission::StockView,
                 Permission::SalesManage,
             ],
         };

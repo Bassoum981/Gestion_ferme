@@ -8,7 +8,7 @@ namespace App\Enums;
 enum EggMovementType: string
 {
     case Collection = 'collection';
-    case Packaging = 'packaging';
+    case Sale = 'sale';
     case Incubation = 'incubation';
     case Breakage = 'breakage';
     case SelfConsumption = 'self_consumption';
@@ -18,7 +18,7 @@ enum EggMovementType: string
     {
         return match ($this) {
             self::Collection => 'Collecte',
-            self::Packaging => 'Conditionnement',
+            self::Sale => 'Vente',
             self::Incubation => 'Mise en couveuse',
             self::Breakage => 'Casse',
             self::SelfConsumption => 'Autoconsommation',

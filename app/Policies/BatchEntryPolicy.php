@@ -2,7 +2,6 @@
 
 namespace App\Policies;
 
-use App\Enums\BatchOutputType;
 use App\Enums\Permission;
 use App\Models\BatchMortality;
 use App\Models\BatchOutput;
@@ -28,11 +27,6 @@ abstract class BatchEntryPolicy
 
     private function canCorrect(User $user, BatchMortality|BatchOutput $entry): bool
     {
-        // Un abattage vient d'une mise en boîtes : il s'annule depuis Production, pas ici.
-        if ($entry instanceof BatchOutput && $entry->type === BatchOutputType::Slaughter) {
-            return false;
-        }
-
         if ($user->can(Permission::PoultryManage->value)) {
             return true;
         }

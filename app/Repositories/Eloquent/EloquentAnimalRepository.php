@@ -7,7 +7,7 @@ use App\Enums\AnimalStatus;
 use App\Enums\Sex;
 use App\Models\Animal;
 use App\Models\AnimalEvent;
-use App\Models\SaleItem;
+use App\Models\Revenue;
 use App\Repositories\Contracts\AnimalRepositoryInterface;
 use App\Support\CostImputation;
 use Carbon\CarbonImmutable;
@@ -69,9 +69,9 @@ class EloquentAnimalRepository implements AnimalRepositoryInterface
 
     public function hasCosts(Animal $animal): bool
     {
-        // Coûts imputés, ou présence sur une ligne de vente : l'historique en dépend.
+        // Coûts ou recettes imputés, ou animal vendu par une recette : l'historique en dépend.
         return CostImputation::exists($animal)
-            || SaleItem::query()->where('sellable_type', $animal->getMorphClass())->where('sellable_id', $animal->id)->exists();
+            || Revenue::query()->where('animal_id', $animal->id)->exists();
     }
 
     public function lastEventDate(Animal $animal): ?CarbonImmutable

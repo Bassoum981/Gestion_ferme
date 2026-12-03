@@ -8,7 +8,7 @@ use Illuminate\Validation\Rule;
 use Livewire\Form;
 
 /**
- * Paiement : le plafond (reste à payer) et la date minimale sont contrôlés par SaleService.
+ * Encaissement : le plafond (reste dû) et la date minimale sont contrôlés par RevenueService.
  */
 class PaymentForm extends Form
 {

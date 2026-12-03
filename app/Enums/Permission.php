@@ -36,19 +36,10 @@ enum Permission: string
     // correction de tout événement
     case LivestockManage = 'livestock.manage';
 
-    // Conditionnement des œufs, abattage et mise en boîtes
-    case ProductionRecord = 'production.record';
-
-    // Produits finis, gestion : ajustement d'inventaire, annulation d'une production erronée
-    case ProductionManage = 'production.manage';
-
-    // Stock de produits finis (quantités uniquement, jamais de montants)
-    case StockView = 'stock.view';
-
-    // Clients, ventes, paiements
+    // Clients, recettes, encaissements
     case SalesManage = 'sales.manage';
 
-    // Ventes, gestion : vente d'animaux (prix), annulation d'une vente confirmée, suppression d'un paiement
+    // Recettes, gestion : vente d'un animal, annulation d'une recette, suppression d'un encaissement
     case SalesSupervise = 'sales.supervise';
 
     // Intrants : saisie des consommations

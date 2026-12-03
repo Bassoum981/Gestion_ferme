@@ -34,7 +34,7 @@ class CustomerService
     }
 
     /**
-     * Archivage refusé si le client a des ventes : elles restent rattachées à lui.
+     * Archivage refusé si le client a des recettes : elles restent rattachées à lui.
      *
      * @throws EntityInUseException
      */

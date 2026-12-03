@@ -210,17 +210,17 @@ test('une espèce ou un bâtiment portant un lot ne peut plus être archivé', f
         ->and(fn () => app(BuildingService::class)->archive($batch->building))->toThrow(EntityInUseException::class);
 });
 
-test('l\'abattage ne se saisit pas comme une sortie manuelle, ni ne se corrige depuis le lot', function () {
+test('l\'abattage se saisit comme une sortie manuelle, corrigeable et plafonnée par l\'effectif', function () {
     $batch = activeBatch(50);
 
-    expect(fn () => batchService()->recordOutput($batch, ['date' => CarbonImmutable::today(), 'type' => BatchOutputType::Slaughter, 'quantity' => 5, 'notes' => null]))
-        ->toThrow(BatchRuleException::class, 'mise en boîtes');
+    $slaughter = batchService()->recordOutput($batch, ['date' => CarbonImmutable::today(), 'type' => BatchOutputType::Slaughter, 'quantity' => 10, 'notes' => null]);
+    expect(batchService()->currentCount($batch))->toBe(40);
 
-    $slaughter = batchService()->recordSlaughter($batch, CarbonImmutable::today(), 10, null);
-    $sale = batchService()->recordOutput($batch, ['date' => CarbonImmutable::today(), 'type' => BatchOutputType::LiveSale, 'quantity' => 5, 'notes' => null]);
+    batchService()->updateEntry($slaughter, ['date' => CarbonImmutable::today(), 'type' => BatchOutputType::Slaughter, 'quantity' => 15, 'notes' => null]);
+    expect(batchService()->currentCount($batch))->toBe(35)
+        ->and(fn () => batchService()->recordOutput($batch, ['date' => CarbonImmutable::today(), 'type' => BatchOutputType::Slaughter, 'quantity' => 36, 'notes' => null]))
+        ->toThrow(BatchRuleException::class);
 
-    expect(fn () => batchService()->deleteEntry($slaughter))->toThrow(BatchRuleException::class)
-        ->and(fn () => batchService()->updateEntry($slaughter, ['date' => CarbonImmutable::today(), 'type' => BatchOutputType::Slaughter, 'quantity' => 9, 'notes' => null]))->toThrow(BatchRuleException::class)
-        ->and(fn () => batchService()->updateEntry($sale, ['date' => CarbonImmutable::today(), 'type' => BatchOutputType::Slaughter, 'quantity' => 5, 'notes' => null]))->toThrow(BatchRuleException::class)
-        ->and(batchService()->currentCount($batch))->toBe(35);
+    batchService()->deleteEntry($slaughter);
+    expect(batchService()->currentCount($batch))->toBe(50);
 });

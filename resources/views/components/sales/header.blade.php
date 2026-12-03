@@ -1,12 +1,12 @@
 {{--
-    En-tête commun « Ventes » : onglets Ventes / Clients.
+    En-tête commun « Recettes » : onglets Recettes / Clients.
     L'onglet actif est passé explicitement (request()->routeIs() est faux pendant /livewire/update).
 --}}
 @props(['title', 'active', 'subtitle' => null])
 
 <header class="border-b border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
     <div class="mx-auto max-w-7xl px-4 pt-5 sm:px-6 lg:px-8">
-        <p class="text-xs font-semibold uppercase tracking-wider text-gold-600 dark:text-gold-400">Ventes</p>
+        <p class="text-xs font-semibold uppercase tracking-wider text-gold-600 dark:text-gold-400">Recettes</p>
         <div class="mt-1 flex flex-wrap items-end justify-between gap-3">
             <div>
                 <h1 class="text-xl font-semibold tracking-tight">{{ $title }}</h1>
@@ -19,8 +19,8 @@
             @endisset
         </div>
 
-        <nav class="-mb-px mt-4 flex gap-5 overflow-x-auto text-sm" aria-label="Ventes">
-            @foreach (['sales' => ['sales.index', 'Ventes'], 'customers' => ['sales.customers', 'Clients']] as $key => [$route, $label])
+        <nav class="-mb-px mt-4 flex gap-5 overflow-x-auto text-sm" aria-label="Recettes">
+            @foreach (['revenues' => ['revenues.index', 'Recettes'], 'customers' => ['revenues.customers', 'Clients']] as $key => [$route, $label])
                 <a href="{{ route($route) }}" wire:navigate
                     @class([
                         'whitespace-nowrap border-b-2 pb-3 font-medium transition',

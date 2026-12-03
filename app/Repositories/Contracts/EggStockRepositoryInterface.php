@@ -4,6 +4,7 @@ namespace App\Repositories\Contracts;
 
 use App\Models\EggStockMovement;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Stock d'œufs en vrac : mouvements append-only, stock = somme des mouvements par espèce.
@@ -11,6 +12,11 @@ use Illuminate\Database\Eloquent\Collection;
 interface EggStockRepositoryInterface
 {
     public function stock(int $speciesId): int;
+
+    /**
+     * Σ signée des mouvements d'une source (ex. une recette) : ce qu'elle a fait sortir.
+     */
+    public function totalForSource(Model $source): int;
 
     /**
      * @return array<int, int> Stock indexé par identifiant d'espèce

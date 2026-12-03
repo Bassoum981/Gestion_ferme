@@ -166,17 +166,17 @@ test('l\'ouvrier ne modifie, ne réforme ni ne clôture un lot', function (strin
     Livewire::test(BatchShow::class, ['batch' => $batch->id])->call($action)->assertForbidden();
 })->with(['editBatch', 'saveBatch', 'openCull', 'cull', 'close']);
 
-test('l\'abattage n\'est pas proposé ni accepté dans les sorties manuelles', function () {
+test('l\'ouvrier saisit un abattage comme une sortie manuelle', function () {
     $batch = showBatch();
     $this->actingAs(User::factory()->worker()->create());
 
     Livewire::test(BatchShow::class, ['batch' => $batch->id])
         ->call('newEntry', 'output')
-        ->assertDontSee('<option value="slaughter">', false)
+        ->assertSee('<option value="slaughter">', false)
         ->set('entry.quantity', '5')
         ->set('entry.type', 'slaughter')
         ->call('saveEntry')
-        ->assertHasErrors(['entry.type']);
+        ->assertHasNoErrors();
 
-    expect($batch->outputs()->count())->toBe(0);
+    expect($batch->outputs()->sole()->type)->toBe(BatchOutputType::Slaughter);
 });

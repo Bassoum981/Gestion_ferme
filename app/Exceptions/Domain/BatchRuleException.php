@@ -44,11 +44,6 @@ class BatchRuleException extends BusinessRuleException
         return new self("L'effectif initial d'un lot issu d'une éclosion se corrige depuis l'incubation (nombre d'éclos).");
     }
 
-    public static function slaughterViaProduction(): self
-    {
-        return new self("L'abattage se saisit par « Abattage et mise en boîtes » (Production), qui alimente le stock de viande. Une erreur s'y annule.");
-    }
-
     public static function speciesNotEligible(string $species): self
     {
         return new self("« {$species} » ne peut pas recevoir de lot : seules les volailles actives avec une abréviation le peuvent.");

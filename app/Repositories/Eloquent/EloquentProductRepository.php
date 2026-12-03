@@ -4,9 +4,7 @@ namespace App\Repositories\Eloquent;
 
 use App\Enums\ProductType;
 use App\Models\Product;
-use App\Models\ProductionRun;
-use App\Models\ProductStockMovement;
-use App\Models\SaleItem;
+use App\Models\Revenue;
 use App\Repositories\Contracts\ProductRepositoryInterface;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -66,9 +64,7 @@ class EloquentProductRepository implements ProductRepositoryInterface
 
     public function isInUse(Product $product): bool
     {
-        // Stock, opérations de production et lignes de vente (brouillons compris).
-        return ProductStockMovement::query()->where('product_id', $product->id)->exists()
-            || ProductionRun::query()->where('product_id', $product->id)->exists()
-            || SaleItem::query()->where('sellable_type', $product->getMorphClass())->where('sellable_id', $product->id)->exists();
+        // Recettes (annulées comprises) : leur libellé et leurs sorties d'œufs en dépendent.
+        return Revenue::query()->where('product_id', $product->id)->exists();
     }
 }

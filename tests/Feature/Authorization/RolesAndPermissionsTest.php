@@ -27,12 +27,13 @@ test("l'admin a toutes les permissions", function () {
     }
 });
 
-test("l'ouvrier n'a aucun accès aux finances, ventes, dépenses, paramétrage ni utilisateurs", function () {
+test("l'ouvrier n'a aucun accès aux finances, recettes, dépenses, paramétrage ni utilisateurs", function () {
     $worker = User::factory()->worker()->create();
 
     foreach ([
         Permission::FinanceView,
         Permission::SalesManage,
+        Permission::SalesSupervise,
         Permission::ExpensesManage,
         Permission::SettingsManage,
         Permission::UsersManage,
@@ -41,8 +42,7 @@ test("l'ouvrier n'a aucun accès aux finances, ventes, dépenses, paramétrage n
         expect($worker->can($permission->value))->toBeFalse("ouvrier ne devrait pas avoir {$permission->value}");
     }
 
-    expect($worker->can(Permission::PoultryRecord->value))->toBeTrue()
-        ->and($worker->can(Permission::StockView->value))->toBeTrue();
+    expect($worker->can(Permission::PoultryRecord->value))->toBeTrue();
 });
 
 test("le vendeur n'a accès ni aux dépenses, ni aux utilisateurs, ni à la saisie terrain", function () {
@@ -56,8 +56,8 @@ test("le vendeur n'a accès ni aux dépenses, ni aux utilisateurs, ni à la sais
         Permission::PoultryRecord,
         Permission::LivestockRecord,
         Permission::IncubationRecord,
-        Permission::ProductionRecord,
         Permission::InventoryConsume,
+        Permission::SalesSupervise,
     ] as $permission) {
         expect($seller->can($permission->value))->toBeFalse("vendeur ne devrait pas avoir {$permission->value}");
     }

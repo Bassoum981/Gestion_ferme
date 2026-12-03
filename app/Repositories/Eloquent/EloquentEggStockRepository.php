@@ -6,12 +6,21 @@ use App\Models\EggStockMovement;
 use App\Models\Species;
 use App\Repositories\Contracts\EggStockRepositoryInterface;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
 
 class EloquentEggStockRepository implements EggStockRepositoryInterface
 {
     public function stock(int $speciesId): int
     {
         return (int) EggStockMovement::query()->where('species_id', $speciesId)->sum('quantity');
+    }
+
+    public function totalForSource(Model $source): int
+    {
+        return (int) EggStockMovement::query()
+            ->where('source_type', $source->getMorphClass())
+            ->where('source_id', $source->getKey())
+            ->sum('quantity');
     }
 
     public function stockBySpecies(): array

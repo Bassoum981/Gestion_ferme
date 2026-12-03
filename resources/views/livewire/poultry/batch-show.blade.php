@@ -56,11 +56,6 @@
                     <button type="button" wire:click="newEntry('output')" class="h-14 rounded-xl border border-forest-900 text-base font-semibold text-forest-900 transition hover:bg-forest-50 dark:border-gold-500 dark:text-gold-400 dark:hover:bg-gray-800">+ Sortie</button>
                 </div>
             @endcan
-            @can(\App\Enums\Permission::ProductionRecord->value)
-                <p class="text-right text-sm">
-                    <a href="{{ route('production.index', ['lot' => $batch->id]) }}" wire:navigate class="font-medium text-gold-600 hover:underline dark:text-gold-400">Abattage et mise en boîtes →</a>
-                </p>
-            @endcan
         @endif
 
         {{-- Historique --}}
@@ -137,7 +132,7 @@
                 <div>
                     <x-input-label for="entry_type" value="Type de sortie" />
                     <x-select-input wire:model="entry.type" id="entry_type" class="mt-1 block w-full">
-                        @foreach (array_filter(\App\Enums\BatchOutputType::cases(), fn ($case) => $case !== \App\Enums\BatchOutputType::Slaughter) as $type)
+                        @foreach (\App\Enums\BatchOutputType::cases() as $type)
                             <option value="{{ $type->value }}">{{ $type->label() }}</option>
                         @endforeach
                     </x-select-input>

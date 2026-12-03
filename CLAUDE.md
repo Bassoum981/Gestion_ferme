@@ -27,11 +27,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Sprint 6 — Ruminants : terminé (2026-12-05).** `/elevage/animaux` (filtres statut / cheptel / recherche, création admin), `/elevage/animaux/{id}` (fiche, généalogie, dernier poids et GMQ, gestes terrain : pesée, soin, naissance, transfert, note, mort / abattage ; corrections et annulations) et `/elevage/cheptels` (entrée du menu). `HerdService`, `AnimalService` (verrou sur l'animal à chaque écriture), policies `HerdPolicy`, `AnimalPolicy` (`record`, `viewPurchasePrice` = `finance.view`), `AnimalEventPolicy`. Permission `livestock.manage` (admin) : relancer `RolesAndPermissionsSeeder` après déploiement. En-tête commun `<x-livestock.header active="…">`.
 
-**Sprint 7 — Produits finis : terminé (2026-12-06).** `/production` (conditionnement des œufs, abattage et mise en boîtes, historique, annulation admin ; `?lot=` pré-remplit la mise en boîtes depuis la fiche d'un lot) et `/stock-produits` (stock par produit, historique, perte, ajustement). `ProductStockService` (verrous lot → espèce → produit → opération), tables `production_runs` et `product_stock_movements` (append-only), policies `ProductionRunPolicy` (`cancel`) et `ProductStockMovementPolicy` (`recordLoss`, `adjust`). Permission `production.manage` (admin) : relancer `RolesAndPermissionsSeeder` après déploiement. L'abattage d'un lot ne se saisit plus en sortie manuelle.
+**Sprint 7 — Produits finis : terminé (2026-12-06), puis retiré le 2026-12-03 (vente à la commande, voir « Recettes »).** `/production` (conditionnement des œufs, abattage et mise en boîtes, historique, annulation admin ; `?lot=` pré-remplit la mise en boîtes depuis la fiche d'un lot) et `/stock-produits` (stock par produit, historique, perte, ajustement). `ProductStockService` (verrous lot → espèce → produit → opération), tables `production_runs` et `product_stock_movements` (append-only), policies `ProductionRunPolicy` (`cancel`) et `ProductStockMovementPolicy` (`recordLoss`, `adjust`). Permission `production.manage` (admin) : relancer `RolesAndPermissionsSeeder` après déploiement. L'abattage d'un lot ne se saisit plus en sortie manuelle.
 
 **Sprint 8 — Intrants & dépenses : terminé (2026-12-07).** `/intrants` (stock en quantités décimales, alerte de seuil, consommation imputée et perte par l'ouvrier ; achat avec justificatif, ajustement, annulation d'achat, catalogue et valeurs par l'admin), `/depenses` (par mois / catégorie, total, justificatif) et `/intrants/fournisseurs` (admin), justificatif via `/depenses/{id}/justificatif` (disque privé `local`, `ExpensePolicy::view`). `InventoryService` (coût moyen pondéré figé sur chaque mouvement, colonne `value` en FCFA signés, verrou sur l'intrant), `ExpenseService`, `CostTargetResolver` (imputation lot / cheptel / animal, alias de morph map), `App\Support\Quantity` (millièmes entiers). Les écrans de l'ouvrier ne chargent jamais `value` (`recent(..., withValues: false)`). **Production : volume persistant pour `storage/app/private`** (justificatifs).
 
-**Sprint 9 — Ventes : terminé (2026-12-03).** `/ventes` (filtres toutes / brouillons / non soldées / annulées, recherche, créances, création d'un brouillon), `/ventes/{id}` (lignes, remise, confirmation, paiements, annulation), `/ventes/clients`, facture PDF `/ventes/{id}/facture` (dompdf, vente confirmée ou annulée), mentions de facture dans `/parametrage/ferme`. `SaleService` (verrous vente → produits → animaux), `CustomerService`, `FarmSettingService` ; tables `customers`, `sales`, `sale_items` (morph `product` / `animal`), `payments`, `farm_settings`. Policies `SalePolicy` (`update` = brouillon, `addAnimal`, `recordPayment`, `deletePayment`, `cancel`), `CustomerPolicy`, `FarmSettingPolicy`. Permission `sales.supervise` (admin) : relancer `RolesAndPermissionsSeeder` après déploiement. Journal d'audit : `activityLogExtra()` pour tracer les attributs fixés par les services.
+**Sprint 9 — Ventes : terminé (2026-12-03), puis remplacé le même jour par le journal des recettes (ci-dessous).** `/ventes` (filtres toutes / brouillons / non soldées / annulées, recherche, créances, création d'un brouillon), `/ventes/{id}` (lignes, remise, confirmation, paiements, annulation), `/ventes/clients`, facture PDF `/ventes/{id}/facture` (dompdf, vente confirmée ou annulée), mentions de facture dans `/parametrage/ferme`. `SaleService` (verrous vente → produits → animaux), `CustomerService`, `FarmSettingService` ; tables `customers`, `sales`, `sale_items` (morph `product` / `animal`), `payments`, `farm_settings`. Policies `SalePolicy` (`update` = brouillon, `addAnimal`, `recordPayment`, `deletePayment`, `cancel`), `CustomerPolicy`, `FarmSettingPolicy`. Permission `sales.supervise` (admin) : relancer `RolesAndPermissionsSeeder` après déploiement. Journal d'audit : `activityLogExtra()` pour tracer les attributs fixés par les services.
+
+**Refonte — Recettes : terminée (2026-12-03).** La ferme vend à la commande : plus de stock de produits finis (`/production`, `/stock-produits`, tables `production_runs` / `product_stock_movements`, permissions `production.*` et `stock.view` supprimées) ni de ventes / facture PDF / mentions de la ferme (tables `sales`, `sale_items`, `payments`, `farm_settings` supprimées par la migration `2026_12_09_090000`, irréversible). L'abattage redevient une sortie manuelle du lot. `/recettes` (mois, encaissé / dû / créances, filtres, saisie avec encaissement immédiat facultatif), `/recettes/{id}` (correction, encaissements, annulation), `/recettes/clients`. `RevenueService` (une recette = un objet : produit, animal ou libellé ; produit « œufs » → sortie `sale` du vrac ; animal → `sold`), tables `revenues` (numéro `REC-AAAA-NNNNN`) et `revenue_payments`, `RevenuePolicy` (`createAnimal`, `update`, `recordPayment`, `deletePayment`, `cancel`). Après déploiement : `migrate` puis relancer `RolesAndPermissionsSeeder`. Le paquet `barryvdh/laravel-dompdf` n'est plus utilisé (toujours dans `composer.json`).
 
 **Prochaine étape :** sprint 10 — Dashboard (décisions déjà prises, voir journal du 2026-12-03).
 
@@ -211,19 +213,15 @@ app/
 - Une naissance (`birth` sur la mère) **crée la fiche du petit** avec `mother_id` renseigné.
 - Un transfert met à jour `herd_id` et journalise l'événement.
 
-### 4.6 Stock de produits finis
-- **`product_stock_movements`** (append-only) : `product_id`, `date`, `type` (enum `production` | `sale` | `loss` | `adjustment`), `quantity` (signé, en unités de conditionnement), `source_type` / `source_id`.
-- **Conditionnement des œufs** (`ProductStockService::packageEggs`) : convertit N barquettes → retire `N × unit_quantity` œufs du stock vrac de l'espèce (+ mouvement `packaging`) et ajoute N unités au produit. Transaction unique.
-- **Abattage / mise en boîte** : sortie `slaughter` du lot → N boîtes ajoutées au produit viande (`N × unit_quantity` oiseaux retirés).
+### 4.6 Stock de produits finis — retiré (2026-12-03)
+La ferme travaille **à la commande** : aucun stock de barquettes ni de boîtes. Les œufs vendus sortent directement du stock vrac (via la recette), l'abattage est une sortie manuelle `slaughter` du lot.
 
-### 4.7 Ventes
+### 4.7 Recettes (remplace les ventes)
 - **`customers`** : `name`, `phone`, `type` (enum `individual` | `restaurant` | `reseller` | `other`), `address`, `notes`.
-- **`sales`** : `number` (unique, ex. `VTE-2026-00042`), `customer_id` (nullable = vente comptoir), `date`, `status` (enum `draft` | `confirmed` | `cancelled`), `total_amount`, `paid_amount` (dénormalisé, recalculé par service).
-- **`sale_items`** : `sale_id`, `sellable_type` / `sellable_id` (**morph** : `Product` ou `Animal`), `quantity`, `unit_price`, `line_total`.
-  - Un animal vendu : quantité = 1, passe en `status = sold`.
-- **`payments`** : `sale_id`, `date`, `amount`, `method` (enum `cash` | `orange_money` | `moov_money` | `bank_transfer`), `reference` (nullable).
-- Statut de paiement **calculé** : `unpaid` / `partial` / `paid`. Créance = `total_amount − paid_amount`.
-- **Confirmation d'une vente** (`SaleService::confirm`) : sorties de stock produits + mise à jour animaux, dans **une seule transaction**. Annulation = mouvements inverses (jamais de suppression).
+- **`revenues`** (jamais supprimées, annulées) : `number` (unique, `REC-2026-00042`, attribué à la saisie), `date`, `customer_id` (nullable), `kind` (enum `product` | `animal` | `other`), `product_id` + `quantity` (produit), `animal_id` (animal), `label` (figé à la saisie ; libre pour `other`), `amount` (montant dû, saisi ; le prix du catalogue n'est qu'indicatif), `paid_amount` (dénormalisé), `target_type` / `target_id` (imputation facultative lot / cheptel ; l'animal vendu pour `animal`), `description`, `cancelled_at` / `cancelled_by` / `cancel_reason`.
+- **`revenue_payments`** : `revenue_id`, `date`, `amount`, `method` (enum `cash` | `orange_money` | `moov_money` | `bank_transfer`), `reference` (nullable), soft delete.
+- Effets (`RevenueService::create`, une transaction) : produit `eggs` → `quantity × unit_quantity` œufs sortis du vrac (mouvement `sale`, refus si stock insuffisant) ; viande / volailles vivantes → aucun effet ; animal → `status = sold`, `exit_date` = date de la recette.
+- Statut de paiement **calculé** : `unpaid` / `partial` / `paid`. Créance = `amount − paid_amount`. Annulation = mouvements inverses (œufs remis, animal réactivé), refusée tant qu'il reste des encaissements.
 
 ### 4.8 Intrants et dépenses
 - **`suppliers`** : `name`, `phone`, `notes`.
@@ -241,10 +239,10 @@ app/
 2. Aucun effectif de lot ne peut devenir négatif.
 3. Une seule collecte d'œufs par lot et par jour (modifiable, pas dupliquable).
 4. Les tables de mouvements sont **append-only** : correction = mouvement d'`adjustment` avec motif obligatoire.
-5. Les prix d'une vente sont **recalculés côté serveur** (`SaleService`), jamais repris tels quels du client.
+5. Le montant d'une recette est saisi (vente à la commande, prix négocié) ; le prix du catalogue n'est qu'une suggestion. Un encaissement ne dépasse jamais le reste dû.
 6. Un animal `sold`/`dead`/`slaughtered` ne peut plus recevoir d'événement ni être vendu.
 7. `expected_hatch_date` est dérivée de l'espèce ; une espèce sans `incubation_days` ne peut pas être mise en couveuse.
-8. Les numéros (`code` de lot, `number` de vente) sont générés côté serveur, uniques, séquentiels par année.
+8. Les numéros (`code` de lot, `number` de recette) sont générés côté serveur, uniques, séquentiels par année.
 
 ---
 
@@ -253,7 +251,7 @@ app/
 **Aviculture**
 - Taux de ponte par lot = œufs collectés / effectif courant (jour, 7 j, 30 j) + courbe
 - Taux de mortalité par lot (cumulé et sur période)
-- Stock d'œufs vrac par espèce, stock de produits finis par produit
+- Stock d'œufs vrac par espèce
 - Incubations en cours avec date d'éclosion prévue ; taux de fertilité et d'éclosion
 
 **Ruminants**
@@ -263,8 +261,8 @@ app/
 
 **Finances (admin uniquement)**
 - CA, dépenses, marge du mois et de l'année
-- **Marge par lot / par cheptel** (ventes imputées − dépenses et consommations imputées)
-- Créances clients (ventes non soldées), top clients
+- **Marge par lot / par cheptel** (recettes imputées − dépenses et consommations imputées)
+- Créances clients (recettes non soldées), top clients
 
 **Alertes**
 - Intrant sous son seuil
@@ -283,8 +281,7 @@ Permissions fines `spatie` (ex. `poultry.record`, `sales.manage`, `finance.view`
 | Lots, mortalité, collecte d'œufs | ✅ | ✅ saisie | 👁 lecture |
 | Incubation | ✅ | ✅ saisie | ❌ |
 | Ruminants & événements | ✅ | ✅ saisie | 👁 lecture |
-| Conditionnement / abattage | ✅ | ✅ | ❌ |
-| Clients, ventes, paiements | ✅ | ❌ | ✅ |
+| Clients, recettes, encaissements | ✅ | ❌ | ✅ (animal, annulation : admin) |
 | Intrants (consommation) | ✅ | ✅ saisie | ❌ |
 | Achats, dépenses, finances, KPI financiers | ✅ | ❌ | ❌ |
 | Utilisateurs | ✅ | ❌ | ❌ |
@@ -331,7 +328,7 @@ Un `worker` ne peut **modifier** que ses propres saisies du jour ; au-delà, seu
 | 6 | Ruminants | Cheptels, fiches animaux, généalogie, événements (pesée, soins, naissance, transfert, mort) |
 | 7 | Produits finis | Conditionnement des œufs en barquettes, abattage et mise en boîtes, stock produits |
 | 8 | Intrants & dépenses | Fournisseurs, intrants, achats, consommation imputée, dépenses, justificatifs |
-| 9 | Ventes | Clients, ventes (produits + animaux), paiements partiels, créances, facture PDF |
+| 9 | Ventes → Recettes | Clients, journal des recettes (produit, animal, autre), encaissements partiels, créances |
 | 10 | Dashboard | KPI, graphiques, alertes, exports CSV |
 | 11 | Production | Dockerfile/Nixpacks, déploiement Coolify, backups, monitoring |
 
@@ -409,4 +406,8 @@ Un `worker` ne peut **modifier** que ses propres saisies du jour ; au-delà, seu
 | 2026-12-03 | Confirmation refusée si un produit a un prix à 0 FCFA |
 | 2026-12-03 | Annulation d'une vente confirmée : admin, motif, refusée tant qu'il reste des paiements (suppression d'un paiement : admin, journalisée) ; remboursement hors application |
 | 2026-12-03 | Facture : mentions de la ferme paramétrables, logo ; facture d'une vente annulée marquée « ANNULÉE » |
+| 2026-12-03 | **Vente à la commande** : plus de stock de produits finis ni de circuit de vente (brouillon, remise, facture PDF, mentions de la ferme) ; remplacés par un **journal des recettes** (montant dû + encaissements, créances) |
+| 2026-12-03 | Une recette = un seul objet : produit du catalogue (quantité), animal sur pied (admin) ou libellé libre ; montant saisi, prix du catalogue proposé ; encaissement immédiat facultatif à la saisie |
+| 2026-12-03 | Recette d'œufs : sortie du vrac (barquettes × contenance), refusée si stock insuffisant ; viande : aucun stock, l'abattage redevient une sortie manuelle du lot |
+| 2026-12-03 | Recette : objet et date figés (annuler puis ressaisir) ; client, montant (≥ encaissé), libellé, imputation lot / cheptel modifiables ; annulation et suppression d'encaissement par l'admin |
 | 2026-12-03 | Sprint 10 (à venir) : seuil d'alerte de chute de ponte réglable dans Paramétrage (15 % par défaut) ; tableau de bord réservé à l'admin ; exports CSV dépenses, mouvements d'intrants, collectes / lots, ruminants |

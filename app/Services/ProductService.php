@@ -37,7 +37,7 @@ class ProductService
 
     /**
      * Prix et statut toujours modifiables ; l'identité (espèce, type, conditionnement)
-     * est figée dès que le produit a du stock ou des ventes.
+     * est figée dès que le produit figure sur une recette.
      *
      * @param  array{species_id: int, type: ProductType, packaging_id: int, default_price: int, is_active: bool}  $data
      *

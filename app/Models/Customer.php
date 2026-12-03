@@ -44,10 +44,10 @@ class Customer extends Model
     }
 
     /**
-     * @return HasMany<Sale, $this>
+     * @return HasMany<Revenue, $this>
      */
-    public function sales(): HasMany
+    public function revenues(): HasMany
     {
-        return $this->hasMany(Sale::class);
+        return $this->hasMany(Revenue::class);
     }
 }

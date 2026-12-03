@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\ExpenseAttachmentController;
-use App\Http\Controllers\SaleInvoiceController;
 use App\Livewire\Expenses\ExpenseIndex;
 use App\Livewire\Incubation\IncubationIndex;
 use App\Livewire\Incubation\IncubationShow;
@@ -14,14 +13,11 @@ use App\Livewire\Poultry\BatchIndex;
 use App\Livewire\Poultry\BatchShow;
 use App\Livewire\Poultry\EggCollections;
 use App\Livewire\Poultry\EggStock;
-use App\Livewire\Production\ProductionIndex;
-use App\Livewire\Production\ProductStockIndex;
 use App\Livewire\Sales\CustomerIndex;
-use App\Livewire\Sales\SaleIndex;
-use App\Livewire\Sales\SaleShow;
+use App\Livewire\Sales\RevenueIndex;
+use App\Livewire\Sales\RevenueShow;
 use App\Livewire\Settings\BuildingManager;
 use App\Livewire\Settings\ExpenseCategoryManager;
-use App\Livewire\Settings\FarmSettingsManager;
 use App\Livewire\Settings\IncubatorManager;
 use App\Livewire\Settings\PackagingManager;
 use App\Livewire\Settings\ProductManager;
@@ -54,7 +50,6 @@ Route::middleware(['auth', 'can:settings.manage'])
         Route::get('conditionnements', PackagingManager::class)->name('packagings');
         Route::get('produits', ProductManager::class)->name('products');
         Route::get('categories-depenses', ExpenseCategoryManager::class)->name('expense-categories');
-        Route::get('ferme', FarmSettingsManager::class)->name('farm');
     });
 
 /*
@@ -97,18 +92,6 @@ Route::middleware(['auth', 'can:livestock.view'])
     });
 
 /*
-| Produits finis : production (conditionnement, mise en boîtes) pour admin et ouvrier ;
-| stock (quantités seulement) pour les trois rôles. Actions autorisées une à une par les policies.
-*/
-Route::middleware(['auth', 'can:production.record'])
-    ->get('production', ProductionIndex::class)
-    ->name('production.index');
-
-Route::middleware(['auth', 'can:stock.view'])
-    ->get('stock-produits', ProductStockIndex::class)
-    ->name('production.stock');
-
-/*
 | Intrants : stock et consommations pour l'admin et l'ouvrier ; achats, dépenses, fournisseurs
 | et justificatifs pour l'admin seul (expenses.manage). Actions autorisées une à une par les policies.
 */
@@ -125,17 +108,16 @@ Route::middleware(['auth', 'can:expenses.manage'])->group(function () {
 });
 
 /*
-| Ventes : admin et vendeur (sales.manage). Actions réservées à l'admin (animaux, annulation,
-| suppression de paiement) autorisées une à une par SalePolicy.
+| Recettes : admin et vendeur (sales.manage). Actions réservées à l'admin (animal, annulation,
+| suppression d'un encaissement) autorisées une à une par RevenuePolicy.
 */
 Route::middleware(['auth', 'can:sales.manage'])
-    ->prefix('ventes')
-    ->name('sales.')
+    ->prefix('recettes')
+    ->name('revenues.')
     ->group(function () {
-        Route::get('/', SaleIndex::class)->name('index');
+        Route::get('/', RevenueIndex::class)->name('index');
         Route::get('clients', CustomerIndex::class)->name('customers');
-        Route::get('{sale}', SaleShow::class)->whereNumber('sale')->name('show');
-        Route::get('{sale}/facture', SaleInvoiceController::class)->whereNumber('sale')->name('invoice');
+        Route::get('{revenue}', RevenueShow::class)->whereNumber('revenue')->name('show');
     });
 
 require __DIR__.'/auth.php';

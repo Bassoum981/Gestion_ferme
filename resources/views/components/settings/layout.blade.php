@@ -12,7 +12,6 @@
         'settings.packagings' => 'Conditionnements',
         'settings.products' => 'Produits',
         'settings.expense-categories' => 'Catégories de dépenses',
-        'settings.farm' => 'Ferme',
     ];
 @endphp
 

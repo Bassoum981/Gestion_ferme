@@ -20,10 +20,10 @@
                         </p>
                     </div>
                     @if ($customer->receivable > 0)
-                        <a href="{{ route('sales.index', ['client' => $customer->id, 'filtre' => 'impayees']) }}" wire:navigate class="text-sm font-semibold tabular-nums text-accent-600 hover:underline dark:text-accent-400">Doit {{ $fcfa($customer->receivable) }}</a>
+                        <a href="{{ route('revenues.index', ['client' => $customer->id, 'filtre' => 'non-soldees']) }}" wire:navigate class="text-sm font-semibold tabular-nums text-accent-600 hover:underline dark:text-accent-400">Doit {{ $fcfa($customer->receivable) }}</a>
                     @endif
                     <div class="flex items-center gap-2">
-                        <a href="{{ route('sales.index', ['client' => $customer->id]) }}" wire:navigate class="text-xs font-medium text-gold-600 hover:underline dark:text-gold-400">Ventes</a>
+                        <a href="{{ route('revenues.index', ['client' => $customer->id]) }}" wire:navigate class="text-xs font-medium text-gold-600 hover:underline dark:text-gold-400">Recettes</a>
                         <x-secondary-button wire:click="edit({{ $customer->id }})">Modifier</x-secondary-button>
                         <x-secondary-button wire:click="archive({{ $customer->id }})" wire:confirm="Archiver le client « {{ $customer->name }} » ?">Archiver</x-secondary-button>
                     </div>
