@@ -1,7 +1,11 @@
 <?php
 
+use App\Http\Controllers\ExpenseAttachmentController;
+use App\Livewire\Expenses\ExpenseIndex;
 use App\Livewire\Incubation\IncubationIndex;
 use App\Livewire\Incubation\IncubationShow;
+use App\Livewire\Inventory\InventoryIndex;
+use App\Livewire\Inventory\SupplierIndex;
 use App\Livewire\Livestock\AnimalIndex;
 use App\Livewire\Livestock\AnimalShow;
 use App\Livewire\Livestock\HerdIndex;
@@ -97,5 +101,21 @@ Route::middleware(['auth', 'can:production.record'])
 Route::middleware(['auth', 'can:stock.view'])
     ->get('stock-produits', ProductStockIndex::class)
     ->name('production.stock');
+
+/*
+| Intrants : stock et consommations pour l'admin et l'ouvrier ; achats, dépenses, fournisseurs
+| et justificatifs pour l'admin seul (expenses.manage). Actions autorisées une à une par les policies.
+*/
+Route::middleware(['auth', 'can:inventory.consume'])
+    ->get('intrants', InventoryIndex::class)
+    ->name('inventory.index');
+
+Route::middleware(['auth', 'can:expenses.manage'])->group(function () {
+    Route::get('intrants/fournisseurs', SupplierIndex::class)->name('suppliers.index');
+    Route::get('depenses', ExpenseIndex::class)->name('expenses.index');
+    Route::get('depenses/{expense}/justificatif', ExpenseAttachmentController::class)
+        ->whereNumber('expense')
+        ->name('expenses.attachment');
+});
 
 require __DIR__.'/auth.php';

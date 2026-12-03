@@ -36,9 +36,10 @@ interface InventoryMovementRepositoryInterface
     public function hasReversal(int $movementId): bool;
 
     /**
-     * Derniers mouvements, éventuellement d'un intrant.
+     * Derniers mouvements, éventuellement d'un intrant. Sans $withValues, la colonne `value`
+     * n'est pas chargée (écrans de l'ouvrier : aucune donnée financière, CLAUDE.md section 8).
      *
      * @return Collection<int, InventoryMovement>
      */
-    public function recent(?int $itemId = null, int $limit = 100): Collection;
+    public function recent(?int $itemId = null, int $limit = 100, bool $withValues = false): Collection;
 }

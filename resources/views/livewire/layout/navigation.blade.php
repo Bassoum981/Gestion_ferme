@@ -103,6 +103,13 @@ new class extends Component
                 </x-nav-link>
             @endcan
 
+            @can(\App\Enums\Permission::InventoryConsume->value)
+                <x-nav-link :href="route('inventory.index')" :active="request()->routeIs('inventory.*', 'expenses.*', 'suppliers.*')" wire:navigate>
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" /></svg>
+                    {{ auth()->user()->can(\App\Enums\Permission::ExpensesManage->value) ? 'Intrants & dépenses' : 'Intrants' }}
+                </x-nav-link>
+            @endcan
+
             @can(\App\Enums\Permission::IncubationRecord->value)
                 <x-nav-link :href="route('incubation.index')" :active="request()->routeIs('incubation.*')" wire:navigate>
                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3c-3.3 0-6 4.5-6 9a6 6 0 0012 0c0-4.5-2.7-9-6-9zM9.5 13l1.5-1.5 1.5 1.5 1.5-1.5" /></svg>

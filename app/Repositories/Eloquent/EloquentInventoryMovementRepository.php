@@ -62,10 +62,13 @@ class EloquentInventoryMovementRepository implements InventoryMovementRepository
         return InventoryMovement::query()->where('reverses_id', $movementId)->exists();
     }
 
-    public function recent(?int $itemId = null, int $limit = 100): Collection
+    public function recent(?int $itemId = null, int $limit = 100, bool $withValues = false): Collection
     {
+        $columns = ['id', 'inventory_item_id', 'date', 'type', 'quantity', 'reason', 'target_type', 'target_id', 'expense_id', 'reverses_id', 'created_by', 'created_at'];
+
         return InventoryMovement::query()
-            ->with(['item', 'creator', 'target', 'reversal'])
+            ->select($withValues ? ['*'] : $columns)
+            ->with(['item', 'creator', 'target', 'reversal:id,reverses_id'])
             ->when($itemId, fn ($query) => $query->where('inventory_item_id', $itemId))
             ->orderByDesc('date')
             ->orderByDesc('id')

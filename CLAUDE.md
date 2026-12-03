@@ -29,7 +29,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Sprint 7 — Produits finis : terminé (2026-12-06).** `/production` (conditionnement des œufs, abattage et mise en boîtes, historique, annulation admin ; `?lot=` pré-remplit la mise en boîtes depuis la fiche d'un lot) et `/stock-produits` (stock par produit, historique, perte, ajustement). `ProductStockService` (verrous lot → espèce → produit → opération), tables `production_runs` et `product_stock_movements` (append-only), policies `ProductionRunPolicy` (`cancel`) et `ProductStockMovementPolicy` (`recordLoss`, `adjust`). Permission `production.manage` (admin) : relancer `RolesAndPermissionsSeeder` après déploiement. L'abattage d'un lot ne se saisit plus en sortie manuelle.
 
-**Prochaine étape :** sprint 8 — Intrants & dépenses.
+**Sprint 8 — Intrants & dépenses : terminé (2026-12-07).** `/intrants` (stock en quantités décimales, alerte de seuil, consommation imputée et perte par l'ouvrier ; achat avec justificatif, ajustement, annulation d'achat, catalogue et valeurs par l'admin), `/depenses` (par mois / catégorie, total, justificatif) et `/intrants/fournisseurs` (admin), justificatif via `/depenses/{id}/justificatif` (disque privé `local`, `ExpensePolicy::view`). `InventoryService` (coût moyen pondéré figé sur chaque mouvement, colonne `value` en FCFA signés, verrou sur l'intrant), `ExpenseService`, `CostTargetResolver` (imputation lot / cheptel / animal, alias de morph map), `App\Support\Quantity` (millièmes entiers). Les écrans de l'ouvrier ne chargent jamais `value` (`recent(..., withValues: false)`). **Production : volume persistant pour `storage/app/private`** (justificatifs).
+
+**Prochaine étape :** sprint 9 — Ventes.
 
 **Notes :**
 - `.env` n'est pas lisible par l'assistant via les outils de lecture (permissions) : passer par un script `php -r` si une modification est demandée.
@@ -341,7 +343,7 @@ Un `worker` ne peut **modifier** que ses propres saisies du jour ; au-delà, seu
 - [x] Ventes de pintades / Goliath : rien de codé en dur, produits à créer dans Paramétrage le jour venu (tranché le 2026-12-06)
 - [ ] Prix : prix fixe par produit, ou **prix différencié par type de client** (revendeur, restaurant) ?
 - [ ] Facturation : mentions légales à faire figurer sur les factures (NIF, RCCM…) ?
-- [ ] Faut-il suivre la **paie des employés** ou seulement l'enregistrer comme dépense ?
+- [x] Paie des employés : simple dépense « Main-d'œuvre », pas de module de paie (tranché le 2026-12-07)
 
 ## 12. Journal des décisions
 
@@ -391,3 +393,10 @@ Un `worker` ne peut **modifier** que ses propres saisies du jour ; au-delà, seu
 | 2026-12-06 | L'abattage d'un lot passe uniquement par « Abattage et mise en boîtes » : type `slaughter` retiré des sorties manuelles, non corrigeable depuis le lot (annulation depuis Production) |
 | 2026-12-06 | Produits finis : conditionnement, mise en boîtes et perte par l'ouvrier (`production.record`) ; ajustement (motif obligatoire) et annulation d'une opération (mouvements inverses, refusée si les unités ont quitté le stock) par l'admin (`production.manage`) ; stock visible des trois rôles, sans prix |
 | 2026-12-05 | Correction / annulation d'un événement : auteur le jour même ou admin ; annuler une mort, un abattage ou une naissance réservé à l'admin (réactivation ; archivage du petit encore vierge) ; seul le dernier transfert s'annule |
+| 2026-12-07 | Paie : enregistrée comme dépense « Main-d'œuvre » (bénéficiaire dans la description), aucun module de paie |
+| 2026-12-07 | Intrants valorisés au coût moyen pondéré : chaque mouvement porte sa valeur FCFA entière signée (au lieu d'un `unit_cost` décimal) ; la dernière unité emporte le reliquat, un stock vide vaut 0 |
+| 2026-12-07 | Achat : quantité décimale (3 décimales) + montant total payé ; coût unitaire calculé ; dépense créée dans la catégorie de l'intrant (champ `expense_category_id` de l'intrant) |
+| 2026-12-07 | Intrants : consommation (imputation facultative à un lot actif, un cheptel ou un animal présent) et perte par l'ouvrier ; achat, ajustement (motif), annulation d'achat, catalogue et valeurs par l'admin ; unité figée dès le premier mouvement |
+| 2026-12-07 | Annulation d'un achat : mouvement inverse (`reverses_id`) + suppression douce de la dépense, refusée si la quantité n'est plus en stock |
+| 2026-12-07 | Justificatifs : PDF / JPEG / PNG / WebP, 5 Mo, disque privé, téléchargement autorisé ; conservés à la suppression d'une dépense, remplacés sinon ; une dépense d'achat ne se modifie / supprime pas seule (justificatif seulement) |
+| 2026-12-07 | Cheptel ou animal portant des coûts imputés : archivage refusé |
