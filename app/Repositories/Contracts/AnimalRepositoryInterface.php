@@ -7,6 +7,7 @@ use App\Enums\AnimalStatus;
 use App\Enums\Sex;
 use App\Models\Animal;
 use App\Models\AnimalEvent;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -45,6 +46,11 @@ interface AnimalRepositoryInterface
      * Des consommations d'intrants ou des dépenses sont-elles imputées à l'animal ?
      */
     public function hasCosts(Animal $animal): bool;
+
+    /**
+     * Date du dernier événement de l'animal (null s'il n'en a aucun).
+     */
+    public function lastEventDate(Animal $animal): ?CarbonImmutable;
 
     /**
      * @param  array<string, mixed>  $attributes

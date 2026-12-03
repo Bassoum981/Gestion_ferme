@@ -4,10 +4,12 @@ namespace App\Providers;
 
 use App\Repositories\Contracts\AnimalRepositoryInterface;
 use App\Repositories\Contracts\BuildingRepositoryInterface;
+use App\Repositories\Contracts\CustomerRepositoryInterface;
 use App\Repositories\Contracts\EggCollectionRepositoryInterface;
 use App\Repositories\Contracts\EggStockRepositoryInterface;
 use App\Repositories\Contracts\ExpenseCategoryRepositoryInterface;
 use App\Repositories\Contracts\ExpenseRepositoryInterface;
+use App\Repositories\Contracts\FarmSettingRepositoryInterface;
 use App\Repositories\Contracts\HerdRepositoryInterface;
 use App\Repositories\Contracts\IncubationRepositoryInterface;
 use App\Repositories\Contracts\IncubatorRepositoryInterface;
@@ -17,14 +19,17 @@ use App\Repositories\Contracts\PackagingRepositoryInterface;
 use App\Repositories\Contracts\PoultryBatchRepositoryInterface;
 use App\Repositories\Contracts\ProductRepositoryInterface;
 use App\Repositories\Contracts\ProductStockRepositoryInterface;
+use App\Repositories\Contracts\SaleRepositoryInterface;
 use App\Repositories\Contracts\SpeciesRepositoryInterface;
 use App\Repositories\Contracts\SupplierRepositoryInterface;
 use App\Repositories\Eloquent\EloquentAnimalRepository;
 use App\Repositories\Eloquent\EloquentBuildingRepository;
+use App\Repositories\Eloquent\EloquentCustomerRepository;
 use App\Repositories\Eloquent\EloquentEggCollectionRepository;
 use App\Repositories\Eloquent\EloquentEggStockRepository;
 use App\Repositories\Eloquent\EloquentExpenseCategoryRepository;
 use App\Repositories\Eloquent\EloquentExpenseRepository;
+use App\Repositories\Eloquent\EloquentFarmSettingRepository;
 use App\Repositories\Eloquent\EloquentHerdRepository;
 use App\Repositories\Eloquent\EloquentIncubationRepository;
 use App\Repositories\Eloquent\EloquentIncubatorRepository;
@@ -34,6 +39,7 @@ use App\Repositories\Eloquent\EloquentPackagingRepository;
 use App\Repositories\Eloquent\EloquentPoultryBatchRepository;
 use App\Repositories\Eloquent\EloquentProductRepository;
 use App\Repositories\Eloquent\EloquentProductStockRepository;
+use App\Repositories\Eloquent\EloquentSaleRepository;
 use App\Repositories\Eloquent\EloquentSpeciesRepository;
 use App\Repositories\Eloquent\EloquentSupplierRepository;
 use Illuminate\Support\ServiceProvider;
@@ -68,5 +74,8 @@ class RepositoryServiceProvider extends ServiceProvider
         InventoryItemRepositoryInterface::class => EloquentInventoryItemRepository::class,
         InventoryMovementRepositoryInterface::class => EloquentInventoryMovementRepository::class,
         ExpenseRepositoryInterface::class => EloquentExpenseRepository::class,
+        CustomerRepositoryInterface::class => EloquentCustomerRepository::class,
+        SaleRepositoryInterface::class => EloquentSaleRepository::class,
+        FarmSettingRepositoryInterface::class => EloquentFarmSettingRepository::class,
     ];
 }

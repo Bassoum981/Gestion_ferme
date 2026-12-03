@@ -48,6 +48,9 @@ enum Permission: string
     // Clients, ventes, paiements
     case SalesManage = 'sales.manage';
 
+    // Ventes, gestion : vente d'animaux (prix), annulation d'une vente confirmée, suppression d'un paiement
+    case SalesSupervise = 'sales.supervise';
+
     // Intrants : saisie des consommations
     case InventoryConsume = 'inventory.consume';
 

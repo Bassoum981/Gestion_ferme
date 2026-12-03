@@ -100,4 +100,12 @@ class ProductionRun extends Model
     {
         return $this->units * $this->unit_quantity;
     }
+
+    /**
+     * @return list<string>
+     */
+    protected function activityLogExtra(): array
+    {
+        return ['type', 'product_id', 'poultry_batch_id', 'date', 'units', 'cancelled_at', 'cancel_reason'];
+    }
 }

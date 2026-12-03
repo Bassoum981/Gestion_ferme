@@ -6,6 +6,7 @@ use App\Enums\ProductType;
 use App\Models\Product;
 use App\Models\ProductionRun;
 use App\Models\ProductStockMovement;
+use App\Models\SaleItem;
 use App\Repositories\Contracts\ProductRepositoryInterface;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -65,8 +66,9 @@ class EloquentProductRepository implements ProductRepositoryInterface
 
     public function isInUse(Product $product): bool
     {
-        // Stock et opérations de production. À compléter : lignes de vente (sprint 9).
+        // Stock, opérations de production et lignes de vente (brouillons compris).
         return ProductStockMovement::query()->where('product_id', $product->id)->exists()
-            || ProductionRun::query()->where('product_id', $product->id)->exists();
+            || ProductionRun::query()->where('product_id', $product->id)->exists()
+            || SaleItem::query()->where('sellable_type', $product->getMorphClass())->where('sellable_id', $product->id)->exists();
     }
 }

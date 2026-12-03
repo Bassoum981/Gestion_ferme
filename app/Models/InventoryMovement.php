@@ -114,4 +114,12 @@ class InventoryMovement extends Model
     {
         return $this->morphTo();
     }
+
+    /**
+     * @return list<string>
+     */
+    protected function activityLogExtra(): array
+    {
+        return ['inventory_item_id', 'date', 'type', 'quantity', 'value', 'reason', 'target_type', 'target_id', 'reverses_id'];
+    }
 }

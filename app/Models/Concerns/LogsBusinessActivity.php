@@ -10,7 +10,8 @@ use Spatie\Activitylog\Support\LogOptions;
  * sur toutes les modifications de données métier »).
  *
  * Réglages communs à tous les modèles métier :
- * - seuls les attributs $fillable sont tracés (jamais de colonnes techniques) ;
+ * - seuls les attributs $fillable sont tracés (jamais de colonnes techniques), plus ceux que
+ *   le modèle déclare dans activityLogExtra() (statuts, montants fixés par les services) ;
  * - seules les valeurs modifiées sont enregistrées (avant / après), pas tout le modèle ;
  * - aucune entrée vide si rien de suivi n'a changé ;
  * - log_name = nom de la table, pour filtrer le journal par domaine.
@@ -27,6 +28,7 @@ trait LogsBusinessActivity
     {
         return LogOptions::defaults()
             ->logFillable()
+            ->logOnly($this->activityLogExtra())
             ->logExcept($this->activityLogExcept())
             ->logOnlyDirty()
             ->dontLogEmptyChanges()
@@ -39,6 +41,17 @@ trait LogsBusinessActivity
      * @return list<string>
      */
     protected function activityLogExcept(): array
+    {
+        return [];
+    }
+
+    /**
+     * Attributs non assignables à tracer quand même : ceux que seul un service fixe
+     * (forceFill), comme le statut ou les montants d'une vente.
+     *
+     * @return list<string>
+     */
+    protected function activityLogExtra(): array
     {
         return [];
     }

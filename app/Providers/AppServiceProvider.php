@@ -7,7 +7,9 @@ use App\Models\EggCollection;
 use App\Models\Herd;
 use App\Models\Incubation;
 use App\Models\PoultryBatch;
+use App\Models\Product;
 use App\Models\ProductionRun;
+use App\Models\Sale;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
 
@@ -36,6 +38,9 @@ class AppServiceProvider extends ServiceProvider
             'poultry_batch' => PoultryBatch::class,
             'herd' => Herd::class,
             'animal' => Animal::class,
+            // Ventes : lignes (produit ou animal) et source des mouvements de stock.
+            'product' => Product::class,
+            'sale' => Sale::class,
         ]);
     }
 }
