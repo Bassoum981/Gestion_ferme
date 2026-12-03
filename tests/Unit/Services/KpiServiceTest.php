@@ -239,3 +239,19 @@ test('reproducteurs : coût net jamais négatif, coût du poussin inconnu sans �
 
     expect(kpis()->margins(CarbonImmutable::today()->year)['breeding'][0])->toMatchArray(['net' => 0, 'hatched' => 0, 'unit' => null]);
 });
+
+test('coût des poussins d\'un lot : pas d\'arrondi intermédiaire du coût unitaire', function () {
+    $category = ExpenseCategory::factory()->create();
+    $breeders = PoultryBatch::factory()->create(['purpose' => BatchPurpose::Breeding]);
+    $species = $breeders->species_id;
+
+    // 1 000 FCFA pour 3 poussins : 333,33 FCFA chacun (affiché 333), 3 000 poussins = 1 000 000 FCFA.
+    app(ExpenseService::class)->create(['expense_category_id' => $category->id, 'supplier_id' => null, 'date' => CarbonImmutable::today(), 'amount' => 1000, 'description' => 'Aliment', 'target_type' => CostTargetType::PoultryBatch, 'target_id' => $breeders->id, 'attachment_path' => null]);
+    Incubation::factory()->create(['species_id' => $species, 'eggs_set' => 10, 'hatched_count' => 3, 'status' => IncubationStatus::Hatched, 'hatch_date' => CarbonImmutable::today()->toDateString()]);
+    $lot = PoultryBatch::factory()->create(['species_id' => $species, 'purpose' => BatchPurpose::Meat, 'origin' => BatchOrigin::Hatch, 'initial_count' => 3000, 'start_date' => CarbonImmutable::today()->toDateString()]);
+
+    $margins = kpis()->margins(CarbonImmutable::today()->year);
+
+    expect($margins['breeding'][0]['unit'])->toBe(333)
+        ->and(collect($margins['batches'])->firstWhere('label', $lot->code)['chicks'])->toBe(1000000);
+});

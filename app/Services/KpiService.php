@@ -43,8 +43,8 @@ use Carbon\CarbonImmutable;
  * - Lots reproducteurs : pas de marge, ce sont des centres de coût. Coût net d'une espèce sur une
  *   année = coûts imputés à ses lots reproducteurs − leurs recettes (œufs de table vendus…) ;
  *   coût d'un poussin = coût net / poussins éclos de l'espèce dans l'année (jamais négatif).
- *   Un lot de chair ou de ponte issu d'une éclosion porte en plus ses poussins : effectif initial ×
- *   coût du poussin de l'espèce pour l'année où il a commencé. Les reproducteurs eux-mêmes ne
+ *   Un lot de chair ou de ponte issu d'une éclosion porte en plus ses poussins : coût net de l'année
+ *   où il a commencé × effectif initial ÷ éclos de cette année (sans arrondi intermédiaire). Les reproducteurs eux-mêmes ne
  *   portent pas de coût de poussin (ce serait circulaire). Calculé à l'affichage : le coût d'un
  *   poussin de l'année en cours évolue jusqu'au 31 décembre.
  */
@@ -347,8 +347,12 @@ class KpiService
             $key = CostTargetType::PoultryBatch->value.':'.$batch->id;
             $revenues = $sum($key, $amounts['revenues']);
             $costs = $sum($key, $amounts['expenses']) + $sum($key, $amounts['consumptions']);
-            $unit = $batch->origin === BatchOrigin::Hatch ? ($chickCosts[$batch->species_id][$batch->start_date->year]['unit'] ?? 0) : 0;
-            $chicks = $batch->initial_count * (int) $unit;
+            // Coût des poussins calculé d'un seul tenant (coût net × effectif ÷ éclos) : arrondir
+            // d'abord le coût unitaire au franc fausserait le total de plusieurs centaines de FCFA.
+            $breedingYear = $batch->origin === BatchOrigin::Hatch ? ($chickCosts[$batch->species_id][$batch->start_date->year] ?? null) : null;
+            $chicks = $breedingYear !== null && $breedingYear['hatched'] > 0
+                ? (int) round($breedingYear['net'] * $batch->initial_count / $breedingYear['hatched'])
+                : 0;
             if ($revenues !== 0 || $costs !== 0 || $chicks !== 0) {
                 $batches[] = ['label' => $batch->code, 'active' => $batch->isActive(), 'revenues' => $revenues, 'costs' => $costs, 'chicks' => $chicks, 'margin' => $revenues - $costs - $chicks];
             }
