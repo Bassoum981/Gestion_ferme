@@ -32,6 +32,9 @@ use Illuminate\Support\Facades\DB;
  */
 class IncubationService
 {
+    /** Tentatives d'une transaction qui attribue un numéro séquentiel (deadlock possible). */
+    private const SEQUENCE_ATTEMPTS = 3;
+
     public function __construct(
         private readonly IncubationRepositoryInterface $incubations,
         private readonly EggStockRepositoryInterface $eggStock,
@@ -159,6 +162,9 @@ class IncubationService
      */
     public function recordHatch(Incubation $incubation, array $data): ?PoultryBatch
     {
+        // Numéro séquentiel : la première saisie de l'année ne trouve aucune ligne à verrouiller
+        // (verrous d'intervalle InnoDB, compatibles entre eux) ; deux saisies simultanées peuvent
+        // alors se bloquer mutuellement. MySQL annule l'une (deadlock) : elle est rejouée.
         return DB::transaction(function () use ($incubation, $data): ?PoultryBatch {
             $incubation = $this->incubations->lockForUpdate($incubation->id);
 
@@ -202,7 +208,7 @@ class IncubationService
                 'start_date' => $data['hatch_date'],
                 'initial_count' => $data['hatched_count'],
             ], BatchOrigin::Hatch, $incubation->id);
-        });
+        }, attempts: self::SEQUENCE_ATTEMPTS);
     }
 
     /**

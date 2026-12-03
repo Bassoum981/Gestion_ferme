@@ -41,6 +41,9 @@ use Illuminate\Support\Facades\DB;
  */
 class RevenueService
 {
+    /** Tentatives d'une transaction qui attribue un numéro séquentiel (deadlock possible). */
+    private const SEQUENCE_ATTEMPTS = 3;
+
     public function __construct(
         private readonly RevenueRepositoryInterface $revenues,
         private readonly CustomerRepositoryInterface $customers,
@@ -74,6 +77,9 @@ class RevenueService
             }
         }
 
+        // Numéro séquentiel : la première saisie de l'année ne trouve aucune ligne à verrouiller
+        // (verrous d'intervalle InnoDB, compatibles entre eux) ; deux saisies simultanées peuvent
+        // alors se bloquer mutuellement. MySQL annule l'une (deadlock) : elle est rejouée.
         return DB::transaction(function () use ($data, $payment): Revenue {
             $year = $data['date']->year;
             $attributes = [
@@ -103,7 +109,7 @@ class RevenueService
             }
 
             return $revenue;
-        });
+        }, attempts: self::SEQUENCE_ATTEMPTS);
     }
 
     /**
