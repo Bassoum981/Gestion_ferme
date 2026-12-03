@@ -3,7 +3,10 @@
 namespace App\Livewire\Exports;
 
 use App\Enums\Permission;
+use App\Http\Controllers\CsvExportController;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Validator;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -27,10 +30,10 @@ class ExportIndex extends Component
     {
         $this->authorize(Permission::FinanceView->value);
 
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $this->from) !== 1) {
+        // Période venue de l'URL : invalide (format, ordre, futur, plus de 3 ans) → mois en cours,
+        // pour ne jamais afficher de liens que le contrôleur refuserait.
+        if (Validator::make(['from' => $this->from, 'to' => $this->to], $this->rules())->fails()) {
             $this->from = today()->startOfMonth()->toDateString();
-        }
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $this->to) !== 1) {
             $this->to = today()->toDateString();
         }
     }
@@ -42,10 +45,28 @@ class ExportIndex extends Component
     {
         $this->authorize(Permission::FinanceView->value);
 
-        $this->validate([
-            'from' => ['required', 'date_format:Y-m-d', 'before_or_equal:to'],
+        $this->validate($this->rules(), attributes: ['from' => 'début', 'to' => 'fin']);
+    }
+
+    /**
+     * Mêmes règles que CsvExportController (période inclusive, au plus 3 ans).
+     *
+     * @return array<string, list<mixed>>
+     */
+    protected function rules(): array
+    {
+        $maxSpan = function (string $attribute, mixed $value, \Closure $fail): void {
+            $from = CarbonImmutable::createFromFormat('!Y-m-d', (string) $value);
+            $to = CarbonImmutable::createFromFormat('!Y-m-d', $this->to);
+            if ($from !== null && $to !== null && $from->diffInDays($to) > CsvExportController::MAX_DAYS) {
+                $fail('La période ne peut pas dépasser 3 ans.');
+            }
+        };
+
+        return [
+            'from' => ['required', 'date_format:Y-m-d', 'before_or_equal:to', $maxSpan],
             'to' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
-        ], attributes: ['from' => 'début', 'to' => 'fin']);
+        ];
     }
 
     public function render(): View

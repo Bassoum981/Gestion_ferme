@@ -91,3 +91,16 @@ test('export des intrants : une quantité sortie reste un nombre négatif, un te
         ->and($csv)->not->toContain("'-12,500")
         ->and($csv)->toContain("'-perte");
 });
+
+test('page des exports : une période invalide dans l\'URL retombe sur le mois en cours', function (array $query) {
+    $this->actingAs(User::factory()->admin()->create());
+
+    Livewire::withQueryParams($query)->test(ExportIndex::class)
+        ->assertSet('from', CarbonImmutable::today()->startOfMonth()->toDateString())
+        ->assertSet('to', CarbonImmutable::today()->toDateString())
+        ->assertSee('Télécharger');
+})->with([
+    'ordre inversé' => [['du' => '2026-12-31', 'au' => '2026-01-01']],
+    'date impossible' => [['du' => '2026-13-45', 'au' => '2026-12-01']],
+    'plus de 3 ans' => [['du' => '2020-01-01', 'au' => '2026-12-01']],
+]);
