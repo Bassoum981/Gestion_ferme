@@ -48,7 +48,7 @@ new class extends Component
     <!-- Barre du haut (mobile uniquement) -->
     <div class="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-forest-800 bg-forest-900 px-4 text-white lg:hidden">
         <button type="button" @click="sidebarOpen = true" class="-ml-2 inline-flex h-10 w-10 items-center justify-center rounded-lg text-forest-100 hover:bg-forest-800" aria-label="Ouvrir le menu">
-            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
+            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75h6.5v6.5h-6.5zM13.75 3.75h6.5v6.5h-6.5zM3.75 13.75h6.5v6.5h-6.5zM13.75 13.75h6.5v6.5h-6.5z" /></svg>
         </button>
         <a href="{{ route('dashboard') }}" wire:navigate class="flex items-center gap-2.5">
             <x-application-logo class="h-9 w-9" />
@@ -86,12 +86,12 @@ new class extends Component
 
             @can(\App\Enums\Permission::PoultryView->value)
                 <x-nav-link :href="route('poultry.batches.index')" :active="request()->routeIs('poultry.batches.*')" wire:navigate>
-                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3c-3.3 0-6 4.5-6 9a6 6 0 0012 0c0-4.5-2.7-9-6-9z" /></svg>
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13c0-3.6 2.6-6.5 6-6.5h2V5.25a2.25 2.25 0 014.5 0V7l2.5 1.25L17.5 9.5V11c0 4.4-3.1 7.5-7 7.5H8a3 3 0 01-3-3V13zM10 18.5V21M14 18.5V21M15.25 5.5h.01" /></svg>
                     Lots de volailles
                 </x-nav-link>
 
                 <x-nav-link :href="route('poultry.eggs.collections')" :active="request()->routeIs('poultry.eggs.*')" wire:navigate>
-                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5M5.25 12v6.75A1.5 1.5 0 006.75 20.25h10.5a1.5 1.5 0 001.5-1.5V12M8.25 12a3.75 3.75 0 017.5 0" /></svg>
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3c-3.3 0-6 4.5-6 9a6 6 0 0012 0c0-4.5-2.7-9-6-9z" /></svg>
                     Œufs
                 </x-nav-link>
             @endcan
@@ -105,21 +105,21 @@ new class extends Component
 
             @can(\App\Enums\Permission::InventoryConsume->value)
                 <x-nav-link :href="route('inventory.index')" :active="request()->routeIs('inventory.*', 'expenses.*', 'suppliers.*')" wire:navigate>
-                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" /></svg>
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M8.5 3.75h7L14 7.25c2.9 1.4 4.5 4.3 4.5 7.75a5.25 5.25 0 01-5.25 5.25h-2.5A5.25 5.25 0 015.5 15c0-3.45 1.6-6.35 4.5-7.75L8.5 3.75zM10 7.25h4" /></svg>
                     {{ auth()->user()->can(\App\Enums\Permission::ExpensesManage->value) ? 'Intrants & dépenses' : 'Intrants' }}
                 </x-nav-link>
             @endcan
 
             @can(\App\Enums\Permission::IncubationRecord->value)
                 <x-nav-link :href="route('incubation.index')" :active="request()->routeIs('incubation.*')" wire:navigate>
-                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3c-3.3 0-6 4.5-6 9a6 6 0 0012 0c0-4.5-2.7-9-6-9zM9.5 13l1.5-1.5 1.5 1.5 1.5-1.5" /></svg>
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 13.5a6 6 0 0012 0c0-1-.1-2-.4-2.9L15.5 12l-2-2-1.5 1.5L10.5 10l-2 2-2.1-1.4c-.3.9-.4 1.9-.4 2.9zM8 7.5C9 5.5 10.4 4 12 4s3 1.5 4 3.5" /></svg>
                     Incubation
                 </x-nav-link>
             @endcan
 
             @can(\App\Enums\Permission::LivestockView->value)
                 <x-nav-link :href="route('livestock.herds.index')" :active="request()->routeIs('livestock.*')" wire:navigate>
-                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M4 9l2-4h12l2 4M6 9v8a2 2 0 002 2h8a2 2 0 002-2V9M9 13h.01M15 13h.01M10 16h4" /></svg>
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3.5 4.5c0 2.2 1.5 3.5 3.5 3.5M20.5 4.5c0 2.2-1.5 3.5-3.5 3.5M7 8h10v5.5a5 5 0 01-10 0V8zM7 9.5H4l1.5 2H7M17 9.5h3l-1.5 2H17M10 16.5h.01M14 16.5h.01" /></svg>
                     Ruminants
                 </x-nav-link>
             @endcan
