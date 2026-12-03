@@ -207,7 +207,7 @@ class RevenueService
     }
 
     /**
-     * Annulation (admin), sans encaissement restant : œufs remis en vrac (mouvement inverse),
+     * Annulation, sans encaissement restant : œufs remis en vrac (ajustement lié à la recette),
      * animal de nouveau présent. La recette et son numéro restent dans le journal.
      *
      * @throws RevenueRuleException
@@ -233,7 +233,9 @@ class RevenueService
                 $this->eggs->record([
                     'species_id' => $product->species_id,
                     'date' => CarbonImmutable::today(),
-                    'type' => EggMovementType::Sale,
+                    // Remise en stock = correction (CLAUDE.md, règle 5.4) : ajustement motivé, lié à
+                    // la recette, jamais une « vente » positive dans l'historique du vrac.
+                    'type' => EggMovementType::Adjustment,
                     'quantity' => $eggsOut,
                     'reason' => "Annulation {$revenue->number} : {$reason}",
                     'source_type' => $revenue->getMorphClass(),

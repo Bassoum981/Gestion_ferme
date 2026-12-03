@@ -202,7 +202,12 @@ test('annulation : motif obligatoire, refusée avec encaissements ; remet les œ
     revenues()->deletePayment($animalRevenue->payments()->sole());
     revenues()->cancel($animalRevenue, 'Client désisté');
 
+    $restock = EggStockMovement::query()->where('source_type', 'revenue')->where('source_id', $eggRevenue->id)->latest('id')->first();
+
     expect(app(EggStockService::class)->stock($tray->species_id))->toBe(60)
+        ->and($restock->type)->toBe(EggMovementType::Adjustment)
+        ->and($restock->quantity)->toBe(60)
+        ->and($restock->reason)->toBe("Annulation {$eggRevenue->number} : Commande annulée")
         ->and($eggRevenue->refresh()->isCancelled())->toBeTrue()
         ->and($eggRevenue->remainingAmount())->toBe(0)
         ->and($animal->refresh()->status)->toBe(AnimalStatus::Active)
