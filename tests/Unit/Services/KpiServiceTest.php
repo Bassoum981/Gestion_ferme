@@ -1,6 +1,8 @@
 <?php
 
 use App\Enums\AnimalEventType;
+use App\Enums\BatchOrigin;
+use App\Enums\BatchPurpose;
 use App\Enums\CostTargetType;
 use App\Enums\IncubationStatus;
 use App\Enums\PaymentMethod;
@@ -179,9 +181,9 @@ test('marge par lot (recettes − dépenses − intrants consommés) et par chep
     $animal = Animal::factory()->create(['herd_id' => $herd->id, 'purchase_price' => 250000]);
     kpiRevenue(['kind' => RevenueKind::Animal, 'animal_id' => $animal->id, 'amount' => 350000]);
 
-    $margins = kpis()->margins();
+    $margins = kpis()->margins(CarbonImmutable::today()->year);
 
-    expect(collect($margins['batches'])->firstWhere('label', $batch->code))->toBe(['label' => $batch->code, 'active' => true, 'revenues' => 20000, 'costs' => 7000, 'margin' => 13000])
+    expect(collect($margins['batches'])->firstWhere('label', $batch->code))->toBe(['label' => $batch->code, 'active' => true, 'revenues' => 20000, 'costs' => 7000, 'chicks' => 0, 'margin' => 13000])
         ->and(collect($margins['herds'])->firstWhere('label', $herd->name))->toBe(['label' => $herd->name, 'active' => true, 'revenues' => 350000, 'costs' => 250000, 'margin' => 100000]);
 });
 
@@ -203,5 +205,37 @@ test('pesées ignorées par les KPI financiers : sans recette ni coût, aucun ch
     $animal = Animal::factory()->create(['purchase_price' => null]);
     AnimalEvent::factory()->create(['animal_id' => $animal->id, 'type' => AnimalEventType::Weighing, 'value' => 300, 'date' => CarbonImmutable::today()->toDateString()]);
 
-    expect(kpis()->margins()['herds'])->toBe([]);
+    expect(kpis()->margins(CarbonImmutable::today()->year)['herds'])->toBe([]);
+});
+
+test('reproducteurs : centre de coût hors marges ; coût du poussin reporté sur les lots issus d\'éclosion', function () {
+    $year = CarbonImmutable::today()->year;
+    $category = ExpenseCategory::factory()->create();
+    $breeders = PoultryBatch::factory()->create(['purpose' => BatchPurpose::Breeding]);
+    $species = $breeders->species_id;
+
+    // Coûts 130 000, œufs de table vendus 10 000 : coût net 120 000 pour 2 000 poussins = 60 FCFA.
+    app(ExpenseService::class)->create(['expense_category_id' => $category->id, 'supplier_id' => null, 'date' => CarbonImmutable::today(), 'amount' => 130000, 'description' => 'Aliment reproducteurs', 'target_type' => CostTargetType::PoultryBatch, 'target_id' => $breeders->id, 'attachment_path' => null]);
+    kpiRevenue(['amount' => 10000, 'target_type' => CostTargetType::PoultryBatch, 'target_id' => $breeders->id]);
+    Incubation::factory()->create(['species_id' => $species, 'eggs_set' => 2500, 'hatched_count' => 2000, 'status' => IncubationStatus::Hatched, 'hatch_date' => CarbonImmutable::today()->toDateString()]);
+
+    $hatchedLot = PoultryBatch::factory()->create(['species_id' => $species, 'purpose' => BatchPurpose::Meat, 'origin' => BatchOrigin::Hatch, 'initial_count' => 1000, 'start_date' => CarbonImmutable::today()->toDateString()]);
+    kpiRevenue(['amount' => 450000, 'target_type' => CostTargetType::PoultryBatch, 'target_id' => $hatchedLot->id]);
+    $boughtLot = PoultryBatch::factory()->create(['species_id' => $species, 'purpose' => BatchPurpose::Meat, 'origin' => BatchOrigin::Purchase, 'start_date' => CarbonImmutable::today()->toDateString()]);
+    kpiRevenue(['amount' => 5000, 'target_type' => CostTargetType::PoultryBatch, 'target_id' => $boughtLot->id]);
+
+    $margins = kpis()->margins($year);
+    $rows = collect($margins['batches']);
+
+    expect($margins['breeding'])->toBe([['species' => $breeders->species->name, 'costs' => 130000, 'revenues' => 10000, 'net' => 120000, 'hatched' => 2000, 'unit' => 60]])
+        ->and($rows->pluck('label'))->not->toContain($breeders->code)
+        ->and($rows->firstWhere('label', $hatchedLot->code))->toMatchArray(['chicks' => 60000, 'margin' => 390000])
+        ->and($rows->firstWhere('label', $boughtLot->code))->toMatchArray(['chicks' => 0, 'margin' => 5000]);
+});
+
+test('reproducteurs : coût net jamais négatif, coût du poussin inconnu sans éclosion', function () {
+    $breeders = PoultryBatch::factory()->create(['purpose' => BatchPurpose::Breeding]);
+    kpiRevenue(['amount' => 10000, 'target_type' => CostTargetType::PoultryBatch, 'target_id' => $breeders->id]);
+
+    expect(kpis()->margins(CarbonImmutable::today()->year)['breeding'][0])->toMatchArray(['net' => 0, 'hatched' => 0, 'unit' => null]);
 });

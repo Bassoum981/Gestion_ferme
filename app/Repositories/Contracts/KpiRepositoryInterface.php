@@ -87,6 +87,21 @@ interface KpiRepositoryInterface
     public function imputedAmounts(): array;
 
     /**
+     * Montants imputés aux lots reproducteurs, par espèce et par année civile : coûts
+     * (dépenses + intrants consommés) et recettes (œufs de table vendus, réforme…).
+     *
+     * @return array<int, array<int, array{costs: int, revenues: int}>> espèce → année → montants
+     */
+    public function breedingAmountsByYear(): array;
+
+    /**
+     * Poussins éclos par espèce et par année civile de l'éclosion.
+     *
+     * @return array<int, array<int, int>> espèce → année → éclos
+     */
+    public function hatchedByYear(): array;
+
+    /**
      * Prix d'achat des animaux, par cheptel (animaux archivés exclus).
      *
      * @return array<int, int>

@@ -4,6 +4,8 @@ namespace App\Repositories\Eloquent;
 
 use App\Enums\AnimalOrigin;
 use App\Enums\AnimalStatus;
+use App\Enums\BatchPurpose;
+use App\Enums\CostTargetType;
 use App\Enums\IncubationStatus;
 use App\Enums\InventoryMovementType;
 use App\Repositories\Contracts\KpiRepositoryInterface;
@@ -214,6 +216,54 @@ class EloquentKpiRepository implements KpiRepositoryInterface
             // Valeur des consommations : négative en base (sortie de stock), rendue positive.
             'consumptions' => $byTarget(DB::table('inventory_movements')->where('type', InventoryMovementType::Consumption->value), '-SUM(value)'),
         ];
+    }
+
+    public function breedingAmountsByYear(): array
+    {
+        // Jointure sur les lots reproducteurs (archivés compris : leurs coûts restent réels).
+        $byBreedingBatch = fn (Builder $query, string $table, string $sum): Builder => $query
+            ->join('poultry_batches as b', function ($join) use ($table): void {
+                $join->on('b.id', '=', "{$table}.target_id")
+                    ->where("{$table}.target_type", '=', CostTargetType::PoultryBatch->value);
+            })
+            ->where('b.purpose', BatchPurpose::Breeding->value)
+            ->groupBy('b.species_id')
+            ->groupByRaw("YEAR({$table}.date)")
+            ->selectRaw("b.species_id, YEAR({$table}.date) as year, {$sum} as total");
+
+        $result = [];
+        $add = function (Builder $query, string $key) use (&$result): void {
+            $query->get()->each(function (object $row) use (&$result, $key): void {
+                $species = (int) $row->species_id;
+                $year = (int) $row->year;
+                $result[$species][$year] ??= ['costs' => 0, 'revenues' => 0];
+                $result[$species][$year][$key] += (int) $row->total;
+            });
+        };
+
+        $add($byBreedingBatch(DB::table('expenses')->whereNull('expenses.deleted_at'), 'expenses', 'SUM(expenses.amount)'), 'costs');
+        $add($byBreedingBatch(DB::table('inventory_movements')->where('inventory_movements.type', InventoryMovementType::Consumption->value), 'inventory_movements', '-SUM(inventory_movements.value)'), 'costs');
+        $add($byBreedingBatch(DB::table('revenues')->whereNull('revenues.cancelled_at'), 'revenues', 'SUM(revenues.amount)'), 'revenues');
+
+        return $result;
+    }
+
+    public function hatchedByYear(): array
+    {
+        $result = [];
+        DB::table('incubations')
+            ->whereNull('deleted_at')
+            ->where('status', IncubationStatus::Hatched->value)
+            ->whereNotNull('hatch_date')
+            ->groupBy('species_id')
+            ->groupByRaw('YEAR(hatch_date)')
+            ->selectRaw('species_id, YEAR(hatch_date) as year, SUM(hatched_count) as total')
+            ->get()
+            ->each(function (object $row) use (&$result): void {
+                $result[(int) $row->species_id][(int) $row->year] = (int) $row->total;
+            });
+
+        return $result;
     }
 
     public function purchasePricesByHerd(): array

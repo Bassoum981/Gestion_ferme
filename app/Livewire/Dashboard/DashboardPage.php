@@ -117,7 +117,7 @@ class DashboardPage extends Component
                     ['name' => 'Dépenses', 'data' => array_column($finance['monthly'], 'expenses')],
                 ],
             ],
-            'margins' => $kpis->margins(),
+            'margins' => $kpis->margins($this->monthStart->year),
         ]);
     }
 }

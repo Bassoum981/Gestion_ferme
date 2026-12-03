@@ -30,7 +30,8 @@ test('admin : tableau de bord complet avec finances et graphiques', function () 
         ->assertOk()
         ->assertSee('Tableau de bord')
         ->assertSee('123 456 FCFA')
-        ->assertSee('Marge par lot et par cheptel')
+        ->assertSee('Marge des lots de chair et de ponte')
+        ->assertSee('centre de coût')
         ->assertSee('apexChart', false);
 });
 

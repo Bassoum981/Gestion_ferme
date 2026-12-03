@@ -263,7 +263,7 @@ La ferme travaille **à la commande** : aucun stock de barquettes ni de boîtes.
 
 **Finances (admin uniquement)**
 - CA, dépenses, marge du mois et de l'année
-- **Marge par lot / par cheptel** (recettes imputées − dépenses et consommations imputées)
+- **Marge par lot de chair / ponte et par cheptel** (recettes imputées − dépenses et consommations imputées − coût des poussins pour un lot issu d'éclosion) ; **reproducteurs = centre de coût** (coût net et coût par poussin, par espèce et par année)
 - Créances clients (recettes non soldées), top clients
 
 **Alertes**
@@ -417,4 +417,5 @@ Un `worker` ne peut **modifier** que ses propres saisies du jour ; au-delà, seu
 | 2026-12-03 | CA = montants dus des recettes non annulées (date de la recette), encaissé affiché à côté ; marge = CA − dépenses (achats d'intrants compris, consommations non recomptées) |
 | 2026-12-03 | Marge par lot / cheptel depuis le début : recettes imputées − dépenses imputées − intrants consommés imputés ; cheptel : montants de ses animaux et leurs prix d'achat compris |
 | 2026-12-03 | Taux de ponte : effectif du jour = initial − sorties antérieures au jour ; périodes calculées sur les seuls jours collectés ; chute = dernier jour collecté (aujourd'hui ou hier) vs moyenne des 7 jours précédents (3 jours minimum) |
+| 2026-12-03 | Lots reproducteurs exclus des marges : centre de coût par espèce et par année (coûts imputés − recettes, dont œufs de table vendus) ; coût du poussin = coût net ÷ éclos de l'année, reporté sur les lots de chair / ponte issus d'éclosion (effectif initial × coût du poussin de l'année de début) ; calcul à l'affichage, pas de report sur les reproducteurs eux-mêmes |
 | 2026-12-03 | Exports CSV « du … au … » (3 ans max), format Excel français (« ; », UTF-8 BOM, FCFA entiers) ; fiches ruminants = état actuel ; export des recettes ajouté |

@@ -175,36 +175,94 @@
 
         {{-- Marges --}}
         <section>
-            <h2 class="{{ $h2 }}">Marge par lot et par cheptel (depuis le début)</h2>
-            <div class="grid gap-3 lg:grid-cols-2">
-                @foreach (['batches' => 'Lot', 'herds' => 'Cheptel'] as $key => $label)
-                    <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
-                        <table class="min-w-full text-sm">
-                            <thead class="text-left text-xs text-gray-500 dark:text-gray-400">
-                                <tr class="border-b border-gray-200 dark:border-gray-800">
-                                    <th class="px-4 py-2 font-medium">{{ $label }}</th>
-                                    <th class="px-4 py-2 text-right font-medium">Recettes</th>
-                                    <th class="px-4 py-2 text-right font-medium">Coûts</th>
-                                    <th class="px-4 py-2 text-right font-medium">Marge</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-                                @forelse ($margins[$key] as $row)
-                                    <tr>
-                                        <td @class(['px-4 py-2', 'text-gray-400' => ! $row['active']])>{{ $row['label'] }}</td>
-                                        <td class="px-4 py-2 text-right tabular-nums">{{ $fcfa($row['revenues']) }}</td>
-                                        <td class="px-4 py-2 text-right tabular-nums">{{ $fcfa($row['costs']) }}</td>
-                                        <td @class(['px-4 py-2 text-right font-semibold tabular-nums', 'text-accent-600 dark:text-accent-400' => $row['margin'] < 0])>{{ $fcfa($row['margin']) }}</td>
-                                    </tr>
-                                @empty
-                                    <tr><td colspan="4" class="px-4 py-6 text-center text-gray-500 dark:text-gray-400">Aucun montant imputé.</td></tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                @endforeach
+            <h2 class="{{ $h2 }}">Marge des lots de chair et de ponte (depuis le début)</h2>
+            <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+                <table class="min-w-full text-sm">
+                    <thead class="text-left text-xs text-gray-500 dark:text-gray-400">
+                        <tr class="border-b border-gray-200 dark:border-gray-800">
+                            <th class="px-4 py-2 font-medium">Lot</th>
+                            <th class="px-4 py-2 text-right font-medium">Recettes</th>
+                            <th class="px-4 py-2 text-right font-medium">Coûts</th>
+                            <th class="px-4 py-2 text-right font-medium">Poussins</th>
+                            <th class="px-4 py-2 text-right font-medium">Marge</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                        @forelse ($margins['batches'] as $row)
+                            <tr>
+                                <td @class(['px-4 py-2 font-mono', 'text-gray-400' => ! $row['active']])>{{ $row['label'] }}</td>
+                                <td class="px-4 py-2 text-right tabular-nums">{{ $fcfa($row['revenues']) }}</td>
+                                <td class="px-4 py-2 text-right tabular-nums">{{ $fcfa($row['costs']) }}</td>
+                                <td class="px-4 py-2 text-right tabular-nums">{{ $row['chicks'] > 0 ? $fcfa($row['chicks']) : '—' }}</td>
+                                <td @class(['px-4 py-2 text-right font-semibold tabular-nums', 'text-accent-600 dark:text-accent-400' => $row['margin'] < 0])>{{ $fcfa($row['margin']) }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="5" class="px-4 py-6 text-center text-gray-500 dark:text-gray-400">Aucun montant imputé.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
             </div>
-            <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">Coûts = dépenses et intrants consommés imputés ; pour un cheptel, ceux de ses animaux et leurs prix d'achat compris.</p>
+            <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">Coûts = dépenses et intrants consommés imputés. Poussins = effectif initial d'un lot issu d'éclosion × coût du poussin de son année (reproducteurs, ci-dessous).</p>
         </section>
+
+        <div class="grid gap-8 lg:grid-cols-2">
+            <section>
+                <h2 class="{{ $h2 }}">Reproducteurs {{ $this->monthStart->year }} (centre de coût)</h2>
+                <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+                    <table class="min-w-full text-sm">
+                        <thead class="text-left text-xs text-gray-500 dark:text-gray-400">
+                            <tr class="border-b border-gray-200 dark:border-gray-800">
+                                <th class="px-4 py-2 font-medium">Espèce</th>
+                                <th class="px-4 py-2 text-right font-medium">Coût net</th>
+                                <th class="px-4 py-2 text-right font-medium">Éclos</th>
+                                <th class="px-4 py-2 text-right font-medium">Coût / poussin</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                            @forelse ($margins['breeding'] as $row)
+                                <tr>
+                                    <td class="px-4 py-2">{{ $row['species'] }}</td>
+                                    <td class="px-4 py-2 text-right tabular-nums" title="Coûts {{ $fcfa($row['costs']) }} − recettes {{ $fcfa($row['revenues']) }}">{{ $fcfa($row['net']) }}</td>
+                                    <td class="px-4 py-2 text-right tabular-nums">{{ number_format($row['hatched'], 0, ',', ' ') }}</td>
+                                    <td class="px-4 py-2 text-right font-semibold tabular-nums">{{ $row['unit'] === null ? '—' : $fcfa($row['unit']) }}</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="4" class="px-4 py-6 text-center text-gray-500 dark:text-gray-400">Aucun coût ni éclosion cette année.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+                <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">Coût net = coûts imputés aux lots reproducteurs − leurs recettes (œufs vendus…). Coût / poussin = coût net ÷ poussins éclos de l'année.</p>
+            </section>
+
+            <section>
+                <h2 class="{{ $h2 }}">Marge par cheptel (depuis le début)</h2>
+                <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+                    <table class="min-w-full text-sm">
+                        <thead class="text-left text-xs text-gray-500 dark:text-gray-400">
+                            <tr class="border-b border-gray-200 dark:border-gray-800">
+                                <th class="px-4 py-2 font-medium">Cheptel</th>
+                                <th class="px-4 py-2 text-right font-medium">Recettes</th>
+                                <th class="px-4 py-2 text-right font-medium">Coûts</th>
+                                <th class="px-4 py-2 text-right font-medium">Marge</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                            @forelse ($margins['herds'] as $row)
+                                <tr>
+                                    <td class="px-4 py-2">{{ $row['label'] }}</td>
+                                    <td class="px-4 py-2 text-right tabular-nums">{{ $fcfa($row['revenues']) }}</td>
+                                    <td class="px-4 py-2 text-right tabular-nums">{{ $fcfa($row['costs']) }}</td>
+                                    <td @class(['px-4 py-2 text-right font-semibold tabular-nums', 'text-accent-600 dark:text-accent-400' => $row['margin'] < 0])>{{ $fcfa($row['margin']) }}</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="4" class="px-4 py-6 text-center text-gray-500 dark:text-gray-400">Aucun montant imputé.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+                <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">Coûts = dépenses et intrants imputés au cheptel et à ses animaux, et prix d'achat des animaux.</p>
+            </section>
+        </div>
     </div>
 </div>

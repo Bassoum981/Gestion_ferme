@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Enums\AnimalStatus;
+use App\Enums\BatchOrigin;
+use App\Enums\BatchPurpose;
 use App\Enums\CostTargetType;
 use App\Enums\SpeciesCategory;
 use App\Models\Incubation;
@@ -38,6 +40,13 @@ use Carbon\CarbonImmutable;
  * - Marge par lot / cheptel, depuis le début : recettes imputées − dépenses imputées − valeur des
  *   intrants consommés imputés ; pour un cheptel, montants imputés à ses animaux compris, et prix
  *   d'achat de ses animaux déduits.
+ * - Lots reproducteurs : pas de marge, ce sont des centres de coût. Coût net d'une espèce sur une
+ *   année = coûts imputés à ses lots reproducteurs − leurs recettes (œufs de table vendus…) ;
+ *   coût d'un poussin = coût net / poussins éclos de l'espèce dans l'année (jamais négatif).
+ *   Un lot de chair ou de ponte issu d'une éclosion porte en plus ses poussins : effectif initial ×
+ *   coût du poussin de l'espèce pour l'année où il a commencé. Les reproducteurs eux-mêmes ne
+ *   portent pas de coût de poussin (ce serait circulaire). Calculé à l'affichage : le coût d'un
+ *   poussin de l'année en cours évolue jusqu'au 31 décembre.
  */
 class KpiService
 {
@@ -277,12 +286,45 @@ class KpiService
     }
 
     /**
-     * Marge depuis le début, par lot et par cheptel portant au moins un montant.
+     * Reproducteurs : coût net et coût d'un poussin, par espèce et par année.
      *
-     * @return array{batches: list<array{label: string, active: bool, revenues: int, costs: int, margin: int}>, herds: list<array{label: string, active: bool, revenues: int, costs: int, margin: int}>}
+     * @return array<int, array<int, array{costs: int, revenues: int, net: int, hatched: int, unit: ?int}>> espèce → année
      */
-    public function margins(): array
+    public function chickCosts(): array
     {
+        $amounts = $this->kpis->breedingAmountsByYear();
+        $hatched = $this->kpis->hatchedByYear();
+
+        $result = [];
+        foreach (array_unique([...array_keys($amounts), ...array_keys($hatched)]) as $speciesId) {
+            $years = array_unique([...array_keys($amounts[$speciesId] ?? []), ...array_keys($hatched[$speciesId] ?? [])]);
+            foreach ($years as $year) {
+                $costs = $amounts[$speciesId][$year]['costs'] ?? 0;
+                $revenues = $amounts[$speciesId][$year]['revenues'] ?? 0;
+                $count = $hatched[$speciesId][$year] ?? 0;
+                $net = max(0, $costs - $revenues);
+                $result[$speciesId][$year] = [
+                    'costs' => $costs,
+                    'revenues' => $revenues,
+                    'net' => $net,
+                    'hatched' => $count,
+                    'unit' => $count > 0 ? (int) round($net / $count) : null,
+                ];
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Marge depuis le début des lots de chair et de ponte et des cheptels portant au moins un
+     * montant ; centre de coût des reproducteurs pour l'année donnée.
+     *
+     * @return array{batches: list<array{label: string, active: bool, revenues: int, costs: int, chicks: int, margin: int}>, herds: list<array{label: string, active: bool, revenues: int, costs: int, margin: int}>, breeding: list<array{species: string, costs: int, revenues: int, net: int, hatched: int, unit: ?int}>}
+     */
+    public function margins(int $year): array
+    {
+        $chickCosts = $this->chickCosts();
         $amounts = $this->kpis->imputedAmounts();
         $sum = fn (string $key, array $values): int => $values[$key] ?? 0;
 
@@ -298,11 +340,25 @@ class KpiService
 
         $batches = [];
         foreach ($this->batches->list() as $batch) {
+            if ($batch->purpose === BatchPurpose::Breeding) {
+                continue;
+            }
+
             $key = CostTargetType::PoultryBatch->value.':'.$batch->id;
             $revenues = $sum($key, $amounts['revenues']);
             $costs = $sum($key, $amounts['expenses']) + $sum($key, $amounts['consumptions']);
-            if ($revenues !== 0 || $costs !== 0) {
-                $batches[] = ['label' => $batch->code, 'active' => $batch->isActive(), 'revenues' => $revenues, 'costs' => $costs, 'margin' => $revenues - $costs];
+            $unit = $batch->origin === BatchOrigin::Hatch ? ($chickCosts[$batch->species_id][$batch->start_date->year]['unit'] ?? 0) : 0;
+            $chicks = $batch->initial_count * (int) $unit;
+            if ($revenues !== 0 || $costs !== 0 || $chicks !== 0) {
+                $batches[] = ['label' => $batch->code, 'active' => $batch->isActive(), 'revenues' => $revenues, 'costs' => $costs, 'chicks' => $chicks, 'margin' => $revenues - $costs - $chicks];
+            }
+        }
+
+        $breeding = [];
+        foreach ($this->species->all() as $species) {
+            $row = $chickCosts[$species->id][$year] ?? null;
+            if ($row !== null) {
+                $breeding[] = ['species' => $species->name] + $row;
             }
         }
 
@@ -318,7 +374,7 @@ class KpiService
             }
         }
 
-        return ['batches' => $batches, 'herds' => $herds];
+        return ['batches' => $batches, 'herds' => $herds, 'breeding' => $breeding];
     }
 
     /**
