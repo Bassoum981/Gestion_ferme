@@ -153,6 +153,12 @@ class CsvExportService
             return '';
         }
 
+        // Un nombre décimal produit par l'export (« -12,500 ») reste un nombre : le neutraliser
+        // le transformerait en texte qu'Excel ne sait plus sommer. Seul le texte libre est protégé.
+        if (is_string($value) && preg_match('/^-?\d+(,\d+)?$/', $value) === 1) {
+            return $value;
+        }
+
         if (is_string($value) && $value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
             return "'".$value;
         }

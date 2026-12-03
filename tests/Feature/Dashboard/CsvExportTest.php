@@ -78,3 +78,16 @@ test('page des exports : période par défaut du mois en cours, revalidée', fun
         ->assertHasErrors(['from'])
         ->assertDontSee('Télécharger');
 });
+
+test('export des intrants : une quantité sortie reste un nombre négatif, un texte « -… » est neutralisé', function () {
+    $this->actingAs(User::factory()->admin()->create());
+    $item = InventoryItem::factory()->create();
+    app(InventoryService::class)->purchase($item->id, ['date' => CarbonImmutable::today(), 'quantity' => 20000, 'amount' => 10000, 'supplier_id' => null, 'notes' => null, 'attachment_path' => null]);
+    app(InventoryService::class)->consume($item->id, CarbonImmutable::today(), 12500, null, null, '-perte');
+
+    $csv = $this->get(route('exports.download', ['type' => 'intrants'] + exportPeriod()))->assertOk()->streamedContent();
+
+    expect($csv)->toContain(';-12,500;')
+        ->and($csv)->not->toContain("'-12,500")
+        ->and($csv)->toContain("'-perte");
+});
