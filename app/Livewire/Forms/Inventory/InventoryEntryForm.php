@@ -9,7 +9,7 @@ use Illuminate\Validation\Rule;
 use Livewire\Form;
 
 /**
- * Mouvement d'intrant : consommation, perte (ouvrier), achat ou ajustement (admin).
+ * Mouvement d'intrant : consommation, perte (inventory.consume), achat ou ajustement (inventory.manage).
  * Quantité décimale (« 12,5 ») ; stock, coût moyen et cibles : InventoryService.
  */
 class InventoryEntryForm extends Form

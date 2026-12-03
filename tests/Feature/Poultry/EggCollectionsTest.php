@@ -27,12 +27,12 @@ test('les policies des œufs sont enregistrées', function () {
         ->and(Gate::getPolicyFor(EggStockMovement::class))->toBeInstanceOf(EggStockMovementPolicy::class);
 });
 
-test('l\'écran de collecte est visible des trois rôles, pas des invités', function (string $role) {
+test('l\'écran de collecte est visible de l\'admin', function () {
     $batch = collectingBatch();
-    $this->actingAs(User::factory()->{$role}()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     $this->get(route('poultry.eggs.collections'))->assertOk()->assertSee($batch->code);
-})->with(['admin', 'worker', 'seller']);
+});
 
 test('un invité est renvoyé vers la connexion', function () {
     $this->get(route('poultry.eggs.collections'))->assertRedirect(route('login'));
@@ -42,7 +42,7 @@ test('seuls les lots de ponte et de reproduction actifs sont listés', function 
     $laying = collectingBatch();
     $breeding = collectingBatch(BatchPurpose::Breeding);
     $meat = collectingBatch(BatchPurpose::Meat);
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     Livewire::test(EggCollections::class)
         ->assertSee($laying->code)
@@ -50,9 +50,9 @@ test('seuls les lots de ponte et de reproduction actifs sont listés', function 
         ->assertDontSee($meat->code);
 });
 
-test('l\'ouvrier saisit la collecte du jour : le stock de l\'espèce augmente des œufs bons', function () {
+test('l\'admin saisit la collecte du jour : le stock de l\'espèce augmente des œufs bons', function () {
     $batch = collectingBatch();
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     Livewire::test(EggCollections::class)
         ->call('open', $batch->id)
@@ -71,7 +71,7 @@ test('l\'ouvrier saisit la collecte du jour : le stock de l\'espèce augmente de
 
 test('rouvrir un lot déjà saisi ouvre la correction, qui ajoute la différence au stock', function () {
     $batch = collectingBatch();
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
     app(EggStockService::class)->recordCollection($batch, ['date' => CarbonImmutable::today(), 'collected' => 100, 'broken' => 0, 'notes' => null]);
     $collection = $batch->eggCollections()->sole();
 
@@ -91,7 +91,7 @@ test('rouvrir un lot déjà saisi ouvre la correction, qui ajoute la différence
 
 test('plus de cassés que de collectés est refusé', function () {
     $batch = collectingBatch();
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     Livewire::test(EggCollections::class)
         ->call('open', $batch->id)
@@ -106,7 +106,7 @@ test('plus de cassés que de collectés est refusé', function () {
 
 test('les nombres sont validés', function () {
     $batch = collectingBatch();
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     Livewire::test(EggCollections::class)
         ->call('open', $batch->id)
@@ -118,7 +118,7 @@ test('les nombres sont validés', function () {
 
 test('un lot de chair ne reçoit pas de collecte', function () {
     $batch = collectingBatch(BatchPurpose::Meat);
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     Livewire::test(EggCollections::class)
         ->call('open', $batch->id)
@@ -132,7 +132,7 @@ test('un lot de chair ne reçoit pas de collecte', function () {
 test('la collecte d\'un jour passé est enregistrée à ce jour', function () {
     $batch = collectingBatch();
     $day = CarbonImmutable::today()->subDays(3);
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     Livewire::withQueryParams(['jour' => $day->toDateString()])
         ->test(EggCollections::class)
@@ -146,7 +146,7 @@ test('la collecte d\'un jour passé est enregistrée à ce jour', function () {
 });
 
 test('une date invalide ou future dans l\'URL ramène à aujourd\'hui', function (string $value) {
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     Livewire::withQueryParams(['jour' => $value])
         ->test(EggCollections::class)
@@ -155,7 +155,7 @@ test('une date invalide ou future dans l\'URL ramène à aujourd\'hui', function
 
 test('changer de jour pendant la saisie ne change pas la date enregistrée', function () {
     $batch = collectingBatch();
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     Livewire::test(EggCollections::class)
         ->call('open', $batch->id)
@@ -169,40 +169,29 @@ test('changer de jour pendant la saisie ne change pas la date enregistrée', fun
 
 test('le lot et la saisie en cours ne sont pas modifiables par le client', function () {
     $batch = collectingBatch();
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     Livewire::test(EggCollections::class)->set('batchId', $batch->id);
 })->throws(CannotUpdateLockedPropertyException::class);
 
-test('le vendeur ne peut pas saisir', function () {
+test('un compte sans rôle ne peut pas saisir', function () {
     $batch = collectingBatch();
-    $this->actingAs(User::factory()->seller()->create());
 
-    Livewire::test(EggCollections::class)->call('open', $batch->id)->assertForbidden();
+    mountedThenStranger(EggCollections::class)->call('open', $batch->id)->assertForbidden();
 });
 
-test('l\'ouvrier ne corrige ni la collecte d\'un autre ni une collecte d\'un jour précédent ; l\'admin oui', function () {
+test('l\'admin corrige la collecte d\'un autre et une collecte ancienne ; refusé sans rôle', function () {
     $batch = collectingBatch();
-    $other = User::factory()->worker()->create();
-    $worker = User::factory()->worker()->create();
 
-    $this->actingAs($other);
+    $this->actingAs(User::factory()->admin()->create());
     app(EggStockService::class)->recordCollection($batch, ['date' => CarbonImmutable::today(), 'collected' => 100, 'broken' => 0, 'notes' => null]);
-
-    $this->actingAs($worker);
-    Livewire::test(EggCollections::class)->call('open', $batch->id)->assertForbidden();
-
-    $this->actingAs($worker);
     $this->travelTo(CarbonImmutable::today()->subDays(2));
     app(EggStockService::class)->recordCollection($batch, ['date' => CarbonImmutable::today(), 'collected' => 40, 'broken' => 0, 'notes' => null]);
     $this->travelBack();
 
-    Livewire::withQueryParams(['jour' => CarbonImmutable::today()->subDays(2)->toDateString()])
-        ->test(EggCollections::class)
-        ->call('open', $batch->id)
-        ->assertForbidden();
+    mountedThenStranger(EggCollections::class)->call('open', $batch->id)->assertForbidden();
 
-    // L'admin corrige la collecte d'un autre ouvrier (aujourd'hui) et l'ancienne (J-2).
+    // Un autre admin corrige la collecte du jour et l'ancienne (J-2).
     $this->actingAs(User::factory()->admin()->create());
     Livewire::withQueryParams(['jour' => CarbonImmutable::today()->toDateString()])
         ->test(EggCollections::class)

@@ -39,25 +39,25 @@ test('les policies des recettes et des clients sont enregistrées', function () 
         ->and(Gate::getPolicyFor(Customer::class))->toBeInstanceOf(CustomerPolicy::class);
 });
 
-test('recettes et clients : admin et vendeur, jamais l\'ouvrier', function () {
+test('recettes et clients : admin, jamais un compte sans rôle', function () {
     $this->actingAs(User::factory()->admin()->create());
     $revenue = otherRevenue();
 
-    foreach (['admin', 'seller'] as $role) {
+    foreach (['admin'] as $role) {
         $this->actingAs(User::factory()->{$role}()->create());
         $this->get(route('revenues.index'))->assertOk()->assertSee($revenue->number);
         $this->get(route('revenues.customers'))->assertOk();
         $this->get(route('revenues.show', $revenue->id))->assertOk();
     }
 
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->create());
     $this->get(route('revenues.index'))->assertForbidden();
     $this->get(route('revenues.customers'))->assertForbidden();
     $this->get(route('revenues.show', $revenue->id))->assertForbidden();
 });
 
-test('le vendeur saisit une recette d\'œufs : montant proposé, œufs sortis du vrac, encaissement immédiat', function () {
-    $this->actingAs(User::factory()->seller()->create());
+test('l\'admin saisit une recette d\'œufs : montant proposé, œufs sortis du vrac, encaissement immédiat', function () {
+    $this->actingAs(User::factory()->admin()->create());
     $tray = Product::factory()->create(['type' => ProductType::Eggs, 'default_price' => 1500, 'packaging_id' => Packaging::factory()->create(['unit_quantity' => 30])->id]);
     app(EggStockService::class)->adjust($tray->species_id, CarbonImmutable::today(), 200, 'Stock initial');
 
@@ -82,7 +82,7 @@ test('le vendeur saisit une recette d\'œufs : montant proposé, œufs sortis du
 });
 
 test('stock d\'œufs insuffisant : erreur affichée, rien n\'est enregistré', function () {
-    $this->actingAs(User::factory()->seller()->create());
+    $this->actingAs(User::factory()->admin()->create());
     $tray = Product::factory()->create(['type' => ProductType::Eggs, 'packaging_id' => Packaging::factory()->create(['unit_quantity' => 30])->id]);
 
     Livewire::test(RevenueIndex::class)
@@ -98,7 +98,7 @@ test('stock d\'œufs insuffisant : erreur affichée, rien n\'est enregistré', f
 });
 
 test('validation : libellé obligatoire pour une recette « autre », montant positif', function () {
-    $this->actingAs(User::factory()->seller()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     Livewire::test(RevenueIndex::class)
         ->call('create')
@@ -108,13 +108,10 @@ test('validation : libellé obligatoire pour une recette « autre », montant po
         ->assertHasErrors(['form.label', 'form.amount']);
 });
 
-test('animal : réservé à l\'admin, même en appel direct', function () {
+test('animal : vente refusée sans rôle, même en appel direct ; l\'admin la saisit', function () {
     $animal = Animal::factory()->create();
 
-    $this->actingAs(User::factory()->seller()->create());
-    Livewire::test(RevenueIndex::class)
-        ->call('create')
-        ->assertDontSee('Animal sur pied')
+    mountedThenStranger(RevenueIndex::class)
         ->set('form.kind', 'animal')
         ->set('form.animal_id', $animal->id)
         ->set('form.amount', 300000)
@@ -132,14 +129,10 @@ test('animal : réservé à l\'admin, même en appel direct', function () {
         ->assertHasNoErrors();
 
     expect($animal->refresh()->status)->toBe(AnimalStatus::Sold);
-
-    // Le vendeur ne modifie pas le montant de la vente d'un animal.
-    $this->actingAs(User::factory()->seller()->create());
-    Livewire::test(RevenueShow::class, ['revenue' => Revenue::sole()->id])->call('edit')->assertForbidden();
 });
 
-test('fiche : correction par le vendeur, encaissement plafonné ; suppression réservée à l\'admin', function () {
-    $this->actingAs(User::factory()->seller()->create());
+test('fiche : correction, encaissement plafonné, suppression d\'un encaissement ; refusée sans rôle', function () {
+    $this->actingAs(User::factory()->admin()->create());
     $revenue = otherRevenue(10000);
 
     Livewire::test(RevenueShow::class, ['revenue' => $revenue->id])
@@ -163,7 +156,7 @@ test('fiche : correction par le vendeur, encaissement plafonné ; suppression r�
         ->and($revenue->label)->toBe('Fumier')
         ->and($revenue->paid_amount)->toBe(3000);
 
-    Livewire::test(RevenueShow::class, ['revenue' => $revenue->id])->call('deletePayment', $payment->id)->assertForbidden();
+    mountedThenStranger(RevenueShow::class, ['revenue' => $revenue->id])->call('deletePayment', $payment->id)->assertForbidden();
 
     $this->actingAs(User::factory()->admin()->create());
     Livewire::test(RevenueShow::class, ['revenue' => $revenue->id])->call('deletePayment', $payment->id)->assertHasNoErrors();
@@ -182,12 +175,12 @@ test('un encaissement d\'une autre recette est refusé (404) ; l\'identifiant de
         ->toThrow(CannotUpdateLockedPropertyException::class);
 });
 
-test('annulation : admin seulement, motif obligatoire', function () {
-    $this->actingAs(User::factory()->seller()->create());
+test('annulation : refusée sans rôle, motif obligatoire', function () {
+    $this->actingAs(User::factory()->admin()->create());
     $revenue = otherRevenue();
 
-    Livewire::test(RevenueShow::class, ['revenue' => $revenue->id])->call('openCancel')->assertForbidden();
-    Livewire::test(RevenueShow::class, ['revenue' => $revenue->id])->call('cancel')->assertForbidden();
+    mountedThenStranger(RevenueShow::class, ['revenue' => $revenue->id])->call('openCancel')->assertForbidden();
+    mountedThenStranger(RevenueShow::class, ['revenue' => $revenue->id])->call('cancel')->assertForbidden();
 
     $this->actingAs(User::factory()->admin()->create());
     Livewire::test(RevenueShow::class, ['revenue' => $revenue->id])
@@ -203,7 +196,7 @@ test('annulation : admin seulement, motif obligatoire', function () {
 });
 
 test('liste : mois, totaux encaissé / dû / créances, filtre « non soldées » tous mois confondus', function () {
-    $this->actingAs(User::factory()->seller()->create());
+    $this->actingAs(User::factory()->admin()->create());
     $old = otherRevenue(5000);
     $old->forceFill(['date' => CarbonImmutable::today()->subMonths(2)->startOfMonth()])->save();
     $current = otherRevenue(10000);
@@ -223,7 +216,7 @@ test('liste : mois, totaux encaissé / dû / créances, filtre « non soldées �
 });
 
 test('clients : création, créance affichée, archivage refusé avec recettes', function () {
-    $this->actingAs(User::factory()->seller()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     Livewire::test(CustomerIndex::class)
         ->call('create')

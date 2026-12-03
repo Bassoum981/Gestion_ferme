@@ -10,8 +10,7 @@ use App\Models\User;
 /**
  * Correction des saisies d'un lot (mortalités, sorties).
  *
- * CLAUDE.md, section 7 : un ouvrier ne modifie que ses propres saisies du jour ;
- * au-delà, seul l'admin (poultry.manage) corrige. Chaque correction est journalisée.
+ * Réservée à poultry.manage (administrateurs). Chaque correction est journalisée.
  */
 abstract class BatchEntryPolicy
 {
@@ -27,12 +26,6 @@ abstract class BatchEntryPolicy
 
     private function canCorrect(User $user, BatchMortality|BatchOutput $entry): bool
     {
-        if ($user->can(Permission::PoultryManage->value)) {
-            return true;
-        }
-
-        return $user->can(Permission::PoultryRecord->value)
-            && $entry->created_by === $user->id
-            && $entry->created_at->isToday();
+        return $user->can(Permission::PoultryManage->value);
     }
 }

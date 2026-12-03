@@ -8,8 +8,8 @@ use App\Models\User;
 
 /**
  * Lots de volailles (CLAUDE.md, section 7) :
- * - lecture : admin, ouvrier, vendeur (poultry.view) ;
- * - création d'un lot et saisie des mortalités / sorties : admin, ouvrier (poultry.record) ;
+ * - lecture : poultry.view ;
+ * - création d'un lot et saisie des mortalités / sorties : poultry.record ;
  * - modification du lot, réforme, clôture : admin (poultry.manage), décision de gestion.
  */
 class PoultryBatchPolicy

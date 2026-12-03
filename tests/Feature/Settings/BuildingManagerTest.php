@@ -19,11 +19,11 @@ test('l\'admin accède à la page des bâtiments', function () {
         ->assertSeeLivewire(BuildingManager::class);
 });
 
-test('ouvriers et vendeurs n\'ont pas accès aux bâtiments', function (string $role) {
-    $this->actingAs(User::factory()->{$role}()->create())
+test('un compte sans rôle n\'a pas accès aux bâtiments', function () {
+    $this->actingAs(User::factory()->create())
         ->get(route('settings.buildings'))
         ->assertForbidden();
-})->with(['worker', 'seller']);
+});
 
 test('l\'admin crée, modifie puis archive un bâtiment', function () {
     $this->actingAs(User::factory()->admin()->create());
@@ -67,7 +67,7 @@ test('chaque action vérifie l\'autorisation', function (string $action, bool $w
     $this->actingAs(User::factory()->admin()->create());
     $component = Livewire::test(BuildingManager::class);
 
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->create());
     $component->call($action, ...($withId ? [$building->id] : []))->assertForbidden();
 })->with([
     'create' => ['create', false],

@@ -35,39 +35,21 @@ test('admin : tableau de bord complet avec finances et graphiques', function () 
         ->assertSee('apexChart', false);
 });
 
-test('ouvrier et vendeur : accueil sans aucun montant, raccourcis de leur périmètre', function () {
-    $this->actingAs(User::factory()->admin()->create());
-    dashboardRevenue(123456);
+test('un compte sans rôle n\'a pas accès au tableau de bord (aucun montant calculé)', function () {
+    $this->actingAs(User::factory()->create());
 
-    $this->actingAs(User::factory()->worker()->create());
-    $this->get(route('dashboard'))->assertOk()
-        ->assertSee('Collecte d\'œufs')
-        ->assertDontSee('Recettes')
-        ->assertDontSee('FCFA')
-        ->assertDontSee('123 456');
-
-    $this->actingAs(User::factory()->seller()->create());
-    $this->get(route('dashboard'))->assertOk()
-        ->assertSee('Recettes')
-        ->assertDontSee('Collecte d\'œufs')
-        ->assertDontSee('FCFA')
-        ->assertDontSee('Alertes');
+    $this->get(route('dashboard'))->assertForbidden();
 });
 
-test('les actions du tableau de bord admin sont refusées aux autres rôles', function (string $role) {
-    $this->actingAs(User::factory()->{$role}()->create());
+test('le tableau de bord est refusé sans rôle, même en appel direct', function () {
+    mountedThenStranger(DashboardPage::class)->call('previousMonth')->assertForbidden();
+});
 
-    Livewire::test(DashboardPage::class)->call('previousMonth')->assertForbidden();
-})->with(['worker', 'seller']);
-
-test('l\'ouvrier voit les alertes d\'intrants, le vendeur non', function () {
+test('l\'admin voit les alertes d\'intrants', function () {
     InventoryItem::factory()->create(['name' => 'Aliment ponte', 'alert_threshold' => '5']);
 
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
     $this->get(route('dashboard'))->assertSee('Stock bas · Aliment ponte');
-
-    $this->actingAs(User::factory()->seller()->create());
-    $this->get(route('dashboard'))->assertDontSee('Aliment ponte');
 });
 
 test('mois du tableau de bord : jamais dans le futur, navigation', function () {
@@ -81,8 +63,8 @@ test('mois du tableau de bord : jamais dans le futur, navigation', function () {
         ->assertSet('month', today()->subMonthNoOverflow()->format('Y-m'));
 });
 
-test('réglage du seuil de chute de ponte : admin seulement, borné', function () {
-    $this->actingAs(User::factory()->worker()->create());
+test('réglage du seuil de chute de ponte : refusé sans rôle, borné', function () {
+    $this->actingAs(User::factory()->create());
     $this->get(route('settings.alerts'))->assertForbidden();
 
     $this->actingAs(User::factory()->admin()->create());
@@ -99,7 +81,7 @@ test('réglage du seuil de chute de ponte : admin seulement, borné', function (
 });
 
 test('fiche animal : courbe de poids dès deux pesées', function () {
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
     $animal = Animal::factory()->create();
     AnimalEvent::factory()->create(['animal_id' => $animal->id, 'value' => 200, 'date' => CarbonImmutable::today()->subDays(30)->toDateString()]);
 

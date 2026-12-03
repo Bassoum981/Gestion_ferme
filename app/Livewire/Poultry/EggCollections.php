@@ -22,7 +22,7 @@ use Livewire\Component;
 
 /**
  * Collecte journalière des œufs : un écran par jour, une ligne par lot de ponte actif.
- * L'ouvrier touche un lot, saisit collectés / cassés ; une collecte existante s'ouvre en correction.
+ * On touche un lot, saisit collectés / cassés ; une collecte existante s'ouvre en correction.
  *
  * Sécurité : le lot et la date de la saisie en cours sont #[Locked] (fixés à l'ouverture) ;
  * chaque action relit les données et appelle $this->authorize(). La date de la page vient

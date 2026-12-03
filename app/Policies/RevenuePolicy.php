@@ -8,9 +8,9 @@ use App\Models\Revenue;
 use App\Models\User;
 
 /**
- * Recettes (CLAUDE.md, section 7) : admin et vendeur saisissent, corrigent et encaissent
- * (sales.manage). Réservé à l'admin (sales.supervise) : vente d'un animal (et son montant),
- * annulation d'une recette, suppression d'un encaissement. L'ouvrier n'y a pas accès.
+ * Recettes (CLAUDE.md, section 7) : saisie, correction et encaissement avec sales.manage ;
+ * vente d'un animal (et son montant), annulation d'une recette, suppression d'un encaissement
+ * avec sales.supervise.
  */
 class RevenuePolicy
 {

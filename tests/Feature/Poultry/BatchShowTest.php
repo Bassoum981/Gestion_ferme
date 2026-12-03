@@ -26,17 +26,17 @@ test('les policies des saisies sont enregistrées', function () {
         ->and(Gate::getPolicyFor(BatchOutput::class))->toBeInstanceOf(BatchOutputPolicy::class);
 });
 
-test('la fiche est visible des trois rôles, introuvable pour un lot inexistant', function (string $role) {
+test('la fiche est visible de l\'admin, introuvable pour un lot inexistant', function () {
     $batch = showBatch();
-    $this->actingAs(User::factory()->{$role}()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     $this->get(route('poultry.batches.show', $batch))->assertOk()->assertSee($batch->code);
     $this->get(route('poultry.batches.show', ['batch' => 999999]))->assertNotFound();
-})->with(['admin', 'worker', 'seller']);
+});
 
-test('l\'ouvrier saisit une mortalité puis une sortie : l\'effectif est recalculé', function () {
+test('l\'admin saisit une mortalité puis une sortie : l\'effectif est recalculé', function () {
     $batch = showBatch(100);
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     Livewire::test(BatchShow::class, ['batch' => $batch->id])
         ->call('newEntry', 'mortality')
@@ -58,7 +58,7 @@ test('l\'ouvrier saisit une mortalité puis une sortie : l\'effectif est recalcu
 
 test('une saisie qui rendrait l\'effectif négatif est refusée sous le champ nombre', function () {
     $batch = showBatch(5);
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     Livewire::test(BatchShow::class, ['batch' => $batch->id])
         ->call('newEntry', 'mortality')
@@ -70,17 +70,15 @@ test('une saisie qui rendrait l\'effectif négatif est refusée sous le champ no
     expect($batch->mortalities()->count())->toBe(0);
 });
 
-test('le vendeur ne peut pas saisir', function () {
+test('un compte sans rôle ne peut pas saisir', function () {
     $batch = showBatch();
-    $this->actingAs(User::factory()->seller()->create());
 
-    Livewire::test(BatchShow::class, ['batch' => $batch->id])->call('newEntry', 'mortality')->assertForbidden();
+    mountedThenStranger(BatchShow::class, ['batch' => $batch->id])->call('newEntry', 'mortality')->assertForbidden();
 });
 
-test('l\'ouvrier corrige et supprime sa propre saisie du jour', function () {
+test('l\'admin corrige et supprime une saisie', function () {
     $batch = showBatch();
-    $worker = User::factory()->worker()->create();
-    $this->actingAs($worker);
+    $this->actingAs(User::factory()->admin()->create());
     $mortality = BatchMortality::factory()->for($batch, 'batch')->create(['quantity' => 3]);
 
     Livewire::test(BatchShow::class, ['batch' => $batch->id])
@@ -96,16 +94,13 @@ test('l\'ouvrier corrige et supprime sa propre saisie du jour', function () {
         ->trashed()->toBeTrue();
 });
 
-test('l\'ouvrier ne corrige ni la saisie d\'un autre ni une saisie d\'un jour passé ; l\'admin oui', function () {
+test('correction refusée sans rôle ; l\'admin corrige toute saisie, même ancienne et d\'un autre', function () {
     $batch = showBatch();
-    $worker = User::factory()->worker()->create();
-    $other = BatchMortality::factory()->for($batch, 'batch')->create(['created_by' => User::factory()->worker()->create()->id]);
-    $old = BatchMortality::factory()->for($batch, 'batch')->create(['created_by' => $worker->id]);
+    $old = BatchMortality::factory()->for($batch, 'batch')->create(['created_by' => User::factory()->admin()->create()->id]);
     $old->forceFill(['created_at' => now()->subDay()])->save();
 
-    $this->actingAs($worker);
-    Livewire::test(BatchShow::class, ['batch' => $batch->id])->call('editEntry', 'mortality', $other->id)->assertForbidden();
-    Livewire::test(BatchShow::class, ['batch' => $batch->id])->call('deleteEntry', 'mortality', $old->id)->assertForbidden();
+    mountedThenStranger(BatchShow::class, ['batch' => $batch->id])->call('editEntry', 'mortality', $old->id)->assertForbidden();
+    mountedThenStranger(BatchShow::class, ['batch' => $batch->id])->call('deleteEntry', 'mortality', $old->id)->assertForbidden();
 
     $this->actingAs(User::factory()->admin()->create());
     Livewire::test(BatchShow::class, ['batch' => $batch->id])
@@ -159,16 +154,15 @@ test('clôturer un lot non vide affiche une erreur, le lot reste actif', functio
     expect($batch->fresh()->status)->toBe(BatchStatus::Active);
 });
 
-test('l\'ouvrier ne modifie, ne réforme ni ne clôture un lot', function (string $action) {
+test('un compte sans rôle ne modifie, ne réforme ni ne clôture un lot', function (string $action) {
     $batch = showBatch();
-    $this->actingAs(User::factory()->worker()->create());
 
-    Livewire::test(BatchShow::class, ['batch' => $batch->id])->call($action)->assertForbidden();
+    mountedThenStranger(BatchShow::class, ['batch' => $batch->id])->call($action)->assertForbidden();
 })->with(['editBatch', 'saveBatch', 'openCull', 'cull', 'close']);
 
-test('l\'ouvrier saisit un abattage comme une sortie manuelle', function () {
+test('l\'admin saisit un abattage comme une sortie manuelle', function () {
     $batch = showBatch();
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     Livewire::test(BatchShow::class, ['batch' => $batch->id])
         ->call('newEntry', 'output')

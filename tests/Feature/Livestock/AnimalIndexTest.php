@@ -8,12 +8,12 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Livewire\Livewire;
 
-test('la liste est visible des trois rôles, refusée aux invités', function (string $role) {
+test('la liste est visible de l\'admin, refusée aux invités', function () {
     $animal = Animal::factory()->create();
-    $this->actingAs(User::factory()->{$role}()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     $this->get(route('livestock.animals.index'))->assertOk()->assertSee($animal->tag_number);
-})->with(['admin', 'worker', 'seller']);
+});
 
 test('un invité est renvoyé vers la connexion', function () {
     $this->get(route('livestock.animals.index'))->assertRedirect(route('login'));
@@ -24,7 +24,7 @@ test('filtres : statut, cheptel, recherche', function () {
     $present = Animal::factory()->for($herd)->create(['tag_number' => 'ML-100', 'name' => 'Fanta']);
     $dead = Animal::factory()->for($herd)->status(AnimalStatus::Dead)->create(['tag_number' => 'ML-200']);
     $elsewhere = Animal::factory()->create(['tag_number' => 'ML-300']);
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     $ids = fn ($component) => $component->instance()->animals->modelKeys();
     $component = Livewire::test(AnimalIndex::class);
@@ -98,8 +98,6 @@ test('n° de boucle déjà pris ou invalide : erreur', function () {
     expect(Animal::count())->toBe(1);
 });
 
-test('ouvrier et vendeur ne créent pas de fiche', function (string $role) {
-    $this->actingAs(User::factory()->{$role}()->create());
-
-    Livewire::test(AnimalIndex::class)->call('create')->assertForbidden();
-})->with(['worker', 'seller']);
+test('un compte sans rôle ne crée pas de fiche', function () {
+    mountedThenStranger(AnimalIndex::class)->call('create')->assertForbidden();
+});

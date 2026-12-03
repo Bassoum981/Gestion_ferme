@@ -35,21 +35,21 @@ function runningIncubation(int $eggs = 100): Incubation
     ]);
 }
 
-test('la fiche est visible de l\'admin et de l\'ouvrier, interdite au vendeur, 404 si inexistante', function () {
+test('la fiche est visible de l\'admin, interdite sans rôle, 404 si inexistante', function () {
     $incubation = Incubation::factory()->create();
 
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
     $this->get(route('incubation.show', $incubation))->assertOk()->assertSee($incubation->incubator->name);
     $this->get(route('incubation.show', ['incubation' => 999999]))->assertNotFound();
 
-    $this->actingAs(User::factory()->seller()->create());
+    $this->actingAs(User::factory()->create());
     $this->get(route('incubation.show', $incubation))->assertForbidden();
 });
 
-test('l\'ouvrier saisit le mirage puis l\'éclosion : un lot est créé', function () {
+test('l\'admin saisit le mirage puis l\'éclosion : un lot est créé', function () {
     $incubation = runningIncubation(100);
     $building = Building::factory()->create();
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     Livewire::test(IncubationShow::class, ['incubation' => $incubation->id])
         ->call('open', 'candling')
@@ -77,7 +77,7 @@ test('l\'ouvrier saisit le mirage puis l\'éclosion : un lot est créé', functi
 
 test('l\'éclosion valide bâtiment, destination et plafond d\'éclos', function () {
     $incubation = runningIncubation(100);
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     Livewire::test(IncubationShow::class, ['incubation' => $incubation->id])
         ->call('open', 'hatch')
@@ -96,7 +96,7 @@ test('l\'éclosion valide bâtiment, destination et plafond d\'éclos', function
 
 test('déclarer un échec exige un motif et clôt l\'incubation', function () {
     $incubation = runningIncubation();
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     Livewire::test(IncubationShow::class, ['incubation' => $incubation->id])
         ->call('open', 'fail')
@@ -109,36 +109,9 @@ test('déclarer un échec exige un motif et clôt l\'incubation', function () {
     expect($incubation->fresh()->status)->toBe(IncubationStatus::Failed);
 });
 
-test('correction : l\'ouvrier sur son mirage du jour, pas sur celui d\'un autre ; l\'admin toujours', function () {
+test('correction du mirage puis d\'une éclosion d\'un autre jour : le lot suit ; refusée sans rôle', function () {
     $incubation = runningIncubation(100);
-    $author = User::factory()->worker()->create();
-    $this->actingAs($author);
-    app(IncubationService::class)->recordCandling($incubation, CarbonImmutable::today(), 90);
-
-    Livewire::test(IncubationShow::class, ['incubation' => $incubation->id])
-        ->call('open', 'candling', true)
-        ->assertSet('step.count', 90)
-        ->set('step.count', '88')
-        ->call('save')
-        ->assertHasNoErrors();
-
-    $this->actingAs(User::factory()->worker()->create());
-    Livewire::test(IncubationShow::class, ['incubation' => $incubation->id])->call('open', 'candling', true)->assertForbidden();
-
     $this->actingAs(User::factory()->admin()->create());
-    Livewire::test(IncubationShow::class, ['incubation' => $incubation->id])
-        ->call('open', 'candling', true)
-        ->set('step.count', '86')
-        ->call('save')
-        ->assertHasNoErrors();
-
-    expect($incubation->fresh()->fertile_count)->toBe(86);
-});
-
-test('l\'ouvrier ne corrige pas une éclosion saisie un autre jour ; l\'admin corrige et le lot suit', function () {
-    $incubation = runningIncubation(100);
-    $worker = User::factory()->worker()->create();
-    $this->actingAs($worker);
 
     $this->travelTo(CarbonImmutable::today()->subDay()->setTime(12, 0));
     $batch = app(IncubationService::class)->recordHatch($incubation, [
@@ -149,7 +122,7 @@ test('l\'ouvrier ne corrige pas une éclosion saisie un autre jour ; l\'admin co
     ]);
     $this->travelBack();
 
-    Livewire::test(IncubationShow::class, ['incubation' => $incubation->id])->call('open', 'hatch_fix')->assertForbidden();
+    mountedThenStranger(IncubationShow::class, ['incubation' => $incubation->id])->call('open', 'hatch_fix')->assertForbidden();
 
     $this->actingAs(User::factory()->admin()->create());
     Livewire::test(IncubationShow::class, ['incubation' => $incubation->id])
@@ -176,7 +149,7 @@ test('une étape inconnue renvoie 404 ; l\'étape et l\'identifiant sont verroui
 
 test('une incubation terminée n\'affiche plus les boutons de saisie et refuse l\'éclosion', function () {
     $incubation = runningIncubation();
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
     app(IncubationService::class)->fail($incubation, 'Panne');
 
     Livewire::test(IncubationShow::class, ['incubation' => $incubation->id])

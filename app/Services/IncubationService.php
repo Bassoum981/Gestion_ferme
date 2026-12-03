@@ -131,7 +131,7 @@ class IncubationService
 
     /**
      * Correction du mirage, possible tant que l'incubation est en cours.
-     * L'auteur et l'heure de saisie d'origine sont conservés (droit de correction de l'ouvrier).
+     * L'auteur et l'heure de saisie d'origine sont conservés (traçabilité de la saisie d'origine).
      *
      * @throws IncubationRuleException
      */

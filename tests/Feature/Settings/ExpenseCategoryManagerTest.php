@@ -15,10 +15,9 @@ test('la policy des catégories de dépenses est enregistrée', function () {
     expect(Gate::getPolicyFor(ExpenseCategory::class))->toBeInstanceOf(ExpenseCategoryPolicy::class);
 });
 
-test('accès aux catégories : admin oui, ouvrier et vendeur non', function () {
+test('accès aux catégories : admin oui, compte sans rôle non', function () {
     $this->actingAs(User::factory()->admin()->create())->get(route('settings.expense-categories'))->assertOk();
-    $this->actingAs(User::factory()->worker()->create())->get(route('settings.expense-categories'))->assertForbidden();
-    $this->actingAs(User::factory()->seller()->create())->get(route('settings.expense-categories'))->assertForbidden();
+    $this->actingAs(User::factory()->create())->get(route('settings.expense-categories'))->assertForbidden();
 });
 
 test('l\'admin crée, renomme puis archive une catégorie', function () {
@@ -66,7 +65,7 @@ test('chaque action vérifie l\'autorisation', function (string $action, bool $w
     $this->actingAs(User::factory()->admin()->create());
     $component = Livewire::test(ExpenseCategoryManager::class);
 
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->create());
     $component->call($action, ...($withId ? [$category->id] : []))->assertForbidden();
 })->with([
     'create' => ['create', false],

@@ -22,16 +22,16 @@ function stockedSpecies(int $eggs = 100): Species
     return $batch->species;
 }
 
-test('le stock vrac est visible des trois rôles', function (string $role) {
+test('le stock vrac est visible de l\'admin', function () {
     $species = stockedSpecies(75);
-    $this->actingAs(User::factory()->{$role}()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     $this->get(route('poultry.eggs.stock'))->assertOk()->assertSee($species->name)->assertSee('75');
-})->with(['admin', 'worker', 'seller']);
+});
 
-test('l\'ouvrier enregistre une casse en stock', function () {
+test('l\'admin enregistre une casse en stock', function () {
     $species = stockedSpecies(100);
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     Livewire::test(EggStock::class)
         ->call('newEntry', 'loss')
@@ -48,7 +48,7 @@ test('l\'ouvrier enregistre une casse en stock', function () {
 
 test('une sortie au-delà du stock est refusée', function () {
     $species = stockedSpecies(10);
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     Livewire::test(EggStock::class)
         ->call('newEntry', 'loss')
@@ -63,7 +63,7 @@ test('une sortie au-delà du stock est refusée', function () {
 
 test('un type de sortie hors casse / autoconsommation est refusé', function () {
     $species = stockedSpecies();
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     Livewire::test(EggStock::class)
         ->call('newEntry', 'loss')
@@ -102,16 +102,13 @@ test('l\'admin ajuste le stock, motif obligatoire, sans le rendre négatif', fun
         ->and(EggStockMovement::where('type', EggMovementType::Adjustment)->pluck('reason')->all())->toBe(['Inventaire', 'Plateau oublié']);
 });
 
-test('l\'ouvrier ne peut pas ajuster ; le vendeur ne peut rien saisir', function () {
-    $this->actingAs(User::factory()->worker()->create());
-    Livewire::test(EggStock::class)->call('newEntry', 'adjustment')->assertForbidden();
-
-    $this->actingAs(User::factory()->seller()->create());
-    Livewire::test(EggStock::class)->call('newEntry', 'loss')->assertForbidden();
+test('un compte sans rôle ne peut ni ajuster ni saisir', function () {
+    mountedThenStranger(EggStock::class)->call('newEntry', 'adjustment')->assertForbidden();
+    mountedThenStranger(EggStock::class)->call('newEntry', 'loss')->assertForbidden();
 });
 
-test('l\'ouvrier ne peut pas enregistrer un ajustement en forçant l\'action save', function () {
-    $this->actingAs(User::factory()->worker()->create());
+test('le type de saisie est verrouillé côté client', function () {
+    $this->actingAs(User::factory()->admin()->create());
 
     Livewire::test(EggStock::class)->set('entryKind', 'adjustment');
 })->throws(CannotUpdateLockedPropertyException::class);

@@ -14,14 +14,14 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
-test('dépenses, fournisseurs et justificatifs réservés à l\'admin', function (string $role) {
+test('dépenses, fournisseurs et justificatifs réservés à l\'admin', function () {
     $expense = Expense::factory()->create(['attachment_path' => 'expenses/x.pdf']);
-    $this->actingAs(User::factory()->{$role}()->create());
+    $this->actingAs(User::factory()->create());
 
     $this->get(route('expenses.index'))->assertForbidden();
     $this->get(route('suppliers.index'))->assertForbidden();
     $this->get(route('expenses.attachment', $expense->id))->assertForbidden();
-})->with(['worker', 'seller']);
+});
 
 test('l\'admin saisit une dépense de salaire avec justificatif, puis la télécharge', function () {
     Storage::fake(ExpenseService::DISK);

@@ -28,17 +28,17 @@ test('la fiche est visible des trois rôles ; le prix d\'achat seulement de l\'a
     $this->actingAs(User::factory()->admin()->create());
     $this->get(route('livestock.animals.show', $animal))->assertOk()->assertSee('987 654');
 
-    foreach (['worker', 'seller'] as $role) {
-        $this->actingAs(User::factory()->{$role}()->create());
-        $this->get(route('livestock.animals.show', $animal))->assertOk()->assertSee($animal->tag_number)->assertDontSee('987 654')->assertDontSee('987654');
-    }
+    $this->actingAs(User::factory()->create());
+    $this->get(route('livestock.animals.show', $animal))->assertForbidden();
+
+    $this->actingAs(User::factory()->admin()->create());
 
     $this->get(route('livestock.animals.show', ['animal' => 999999]))->assertNotFound();
 });
 
-test('l\'ouvrier saisit une pesée puis un soin', function () {
+test('l\'admin saisit une pesée puis un soin', function () {
     $animal = Animal::factory()->create();
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     Livewire::test(AnimalShow::class, ['animal' => $animal->id])
         ->call('newEvent', 'weighing')
@@ -60,7 +60,7 @@ test('l\'ouvrier saisit une pesée puis un soin', function () {
 
 test('le type d\'une pesée ou d\'une note est imposé côté serveur', function () {
     $animal = Animal::factory()->create();
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     Livewire::test(AnimalShow::class, ['animal' => $animal->id])
         ->call('newEvent', 'note')
@@ -76,7 +76,7 @@ test('le type d\'une pesée ou d\'une note est imposé côté serveur', function
 test('naissance sur une femelle : fiche du petit créée', function () {
     $mother = Animal::factory()->create();
     $father = Animal::factory()->male()->create(['herd_id' => $mother->herd_id]);
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     Livewire::test(AnimalShow::class, ['animal' => $mother->id])
         ->call('newEvent', 'birth')
@@ -95,7 +95,7 @@ test('transfert et sortie depuis la fiche', function () {
     $herd = Herd::factory()->create();
     $other = Herd::factory()->create(['species_id' => $herd->species_id]);
     $animal = Animal::factory()->for($herd)->create();
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     Livewire::test(AnimalShow::class, ['animal' => $animal->id])
         ->call('newEvent', 'transfer')
@@ -118,17 +118,16 @@ test('transfert et sortie depuis la fiche', function () {
         ->assertHasErrors(['event.base']);
 });
 
-test('le vendeur ne saisit rien', function () {
+test('un compte sans rôle ne saisit rien', function () {
     $animal = Animal::factory()->create();
-    $this->actingAs(User::factory()->seller()->create());
 
-    Livewire::test(AnimalShow::class, ['animal' => $animal->id])->call('newEvent', 'weighing')->assertForbidden();
+    mountedThenStranger(AnimalShow::class, ['animal' => $animal->id])->call('newEvent', 'weighing')->assertForbidden();
 });
 
-test('correction : l\'ouvrier sur sa saisie du jour seulement ; annuler une mort est réservé à l\'admin', function () {
+test('correction d\'une pesée et annulation d\'une mort ; refusées sans rôle', function () {
     $animal = Animal::factory()->create();
-    $worker = User::factory()->worker()->create();
-    $this->actingAs($worker);
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
     $weighing = app(AnimalService::class)->recordEvent($animal, ['type' => AnimalEventType::Weighing, 'date' => CarbonImmutable::today(), 'value' => 300.0, 'details' => null]);
 
     Livewire::test(AnimalShow::class, ['animal' => $animal->id])
@@ -138,14 +137,13 @@ test('correction : l\'ouvrier sur sa saisie du jour seulement ; annuler une mort
         ->assertHasNoErrors();
     expect($weighing->fresh()->value)->toBe(305.0);
 
-    $this->actingAs(User::factory()->worker()->create());
-    Livewire::test(AnimalShow::class, ['animal' => $animal->id])->call('editEvent', $weighing->id)->assertForbidden();
-
-    $this->actingAs($worker);
+    $this->actingAs($admin);
     $death = app(AnimalService::class)->recordEvent($animal, ['type' => AnimalEventType::Death, 'date' => CarbonImmutable::today(), 'value' => null, 'details' => null]);
-    Livewire::test(AnimalShow::class, ['animal' => $animal->id])->call('deleteEvent', $death->id)->assertForbidden();
 
-    $this->actingAs(User::factory()->admin()->create());
+    mountedThenStranger(AnimalShow::class, ['animal' => $animal->id])->call('editEvent', $weighing->id)->assertForbidden();
+    mountedThenStranger(AnimalShow::class, ['animal' => $animal->id])->call('deleteEvent', $death->id)->assertForbidden();
+
+    $this->actingAs($admin);
     Livewire::test(AnimalShow::class, ['animal' => $animal->id])->call('deleteEvent', $death->id);
     expect($animal->fresh()->status)->toBe(AnimalStatus::Active);
 });
@@ -171,14 +169,11 @@ test('un geste inconnu renvoie 404 ; geste et identifiants sont verrouillés', f
         ->toThrow(CannotUpdateLockedPropertyException::class);
 });
 
-test('l\'admin modifie la fiche ; ouvrier et vendeur ne le peuvent pas', function () {
+test('l\'admin modifie la fiche ; un compte sans rôle ne le peut pas', function () {
     $animal = Animal::factory()->create(['purchase_price' => 1000]);
 
-    foreach (['worker', 'seller'] as $role) {
-        $this->actingAs(User::factory()->{$role}()->create());
-        Livewire::test(AnimalShow::class, ['animal' => $animal->id])->call('editAnimal')->assertForbidden();
-        Livewire::test(AnimalShow::class, ['animal' => $animal->id])->call('saveAnimal')->assertForbidden();
-        Livewire::test(AnimalShow::class, ['animal' => $animal->id])->call('archiveAnimal')->assertForbidden();
+    foreach (['editAnimal', 'saveAnimal', 'archiveAnimal'] as $action) {
+        mountedThenStranger(AnimalShow::class, ['animal' => $animal->id])->call($action)->assertForbidden();
     }
 
     $this->actingAs(User::factory()->admin()->create());

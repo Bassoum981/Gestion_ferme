@@ -66,7 +66,7 @@ function hatchData(int $hatched, ?CarbonImmutable $date = null): array
 }
 
 beforeEach(function () {
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
 });
 
 test('la mise en couveuse retire les œufs du stock et fixe la date d\'éclosion prévue', function () {

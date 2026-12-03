@@ -5,14 +5,11 @@ namespace App\Policies;
 use App\Enums\Permission;
 use App\Models\Incubation;
 use App\Models\User;
-use Carbon\CarbonImmutable;
 
 /**
- * Incubations (CLAUDE.md, section 7) : admin et ouvrier (incubation.record), jamais le vendeur.
- *
+ * Incubations (administrateurs) :
  * - mise en couveuse, mirage, éclosion, déclaration d'échec : incubation.record ;
- * - correction du mirage ou de l'éclosion : l'ouvrier sur sa propre saisie du jour,
- *   l'admin (incubation.manage) toujours.
+ * - correction du mirage ou de l'éclosion : incubation.manage.
  * L'état de l'incubation (en cours, mirée, éclose) est contrôlé par IncubationService.
  */
 class IncubationPolicy
@@ -42,23 +39,11 @@ class IncubationPolicy
 
     public function updateCandling(User $user, Incubation $incubation): bool
     {
-        return $this->canCorrect($user, $incubation->candled_by, $incubation->candled_at);
+        return $user->can(Permission::IncubationManage->value);
     }
 
     public function updateHatch(User $user, Incubation $incubation): bool
     {
-        return $this->canCorrect($user, $incubation->hatched_by, $incubation->hatched_at);
-    }
-
-    private function canCorrect(User $user, ?int $authorId, ?CarbonImmutable $recordedAt): bool
-    {
-        if ($user->can(Permission::IncubationManage->value)) {
-            return true;
-        }
-
-        return $user->can(Permission::IncubationRecord->value)
-            && $authorId === $user->id
-            && $recordedAt !== null
-            && $recordedAt->isToday();
+        return $user->can(Permission::IncubationManage->value);
     }
 }

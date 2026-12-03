@@ -59,7 +59,7 @@ Route::middleware(['auth', 'can:settings.manage'])
     });
 
 /*
-| Aviculture : lecture pour admin, ouvrier et vendeur ; les actions (création, saisie,
+| Aviculture : lecture (poultry.view) ; les actions (création, saisie,
 | correction, réforme) sont autorisées une à une par les policies.
 */
 Route::middleware(['auth', 'can:poultry.view'])
@@ -73,7 +73,7 @@ Route::middleware(['auth', 'can:poultry.view'])
     });
 
 /*
-| Incubation : admin et ouvrier (incubation.record) ; le vendeur n'y a pas accès.
+| Incubation : incubation.record.
 | Chaque étape (mirage, éclosion, échec, corrections) est autorisée par IncubationPolicy.
 */
 Route::middleware(['auth', 'can:incubation.record'])
@@ -85,7 +85,7 @@ Route::middleware(['auth', 'can:incubation.record'])
     });
 
 /*
-| Ruminants : lecture pour admin, ouvrier et vendeur ; événements (ouvrier, admin) et
+| Ruminants : lecture (livestock.view) ; événements (livestock.record) et
 | gestion des fiches / cheptels (admin) autorisés action par action par les policies.
 */
 Route::middleware(['auth', 'can:livestock.view'])
@@ -98,7 +98,7 @@ Route::middleware(['auth', 'can:livestock.view'])
     });
 
 /*
-| Intrants : stock et consommations pour l'admin et l'ouvrier ; achats, dépenses, fournisseurs
+| Intrants : stock et consommations (inventory.consume) ; achats, dépenses, fournisseurs
 | et justificatifs pour l'admin seul (expenses.manage). Actions autorisées une à une par les policies.
 */
 Route::middleware(['auth', 'can:inventory.consume'])
@@ -114,7 +114,7 @@ Route::middleware(['auth', 'can:expenses.manage'])->group(function () {
 });
 
 /*
-| Recettes : admin et vendeur (sales.manage). Actions réservées à l'admin (animal, annulation,
+| Recettes : sales.manage. Actions sous sales.supervise (animal, annulation,
 | suppression d'un encaissement) autorisées une à une par RevenuePolicy.
 */
 Route::middleware(['auth', 'can:sales.manage'])

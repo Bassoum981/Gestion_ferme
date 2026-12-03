@@ -17,7 +17,7 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
- * Clients (admin, vendeur) : liste avec créance, recherche, création, modification, archivage.
+ * Clients (sales.manage) : liste avec créance, recherche, création, modification, archivage.
  *
  * @property-read Collection<int, Customer> $customers
  */

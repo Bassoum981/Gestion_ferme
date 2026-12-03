@@ -57,14 +57,4 @@ class UserFactory extends Factory
     {
         return $this->withRole(Role::Admin);
     }
-
-    public function worker(): static
-    {
-        return $this->withRole(Role::Worker);
-    }
-
-    public function seller(): static
-    {
-        return $this->withRole(Role::Seller);
-    }
 }

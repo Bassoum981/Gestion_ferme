@@ -36,7 +36,7 @@ test('une valeur de thème inconnue est refusée', function () {
 });
 
 test('le mode sombre est appliqué côté serveur dès le premier rendu', function () {
-    $user = User::factory()->create(['theme' => Theme::Dark]);
+    $user = User::factory()->admin()->create(['theme' => Theme::Dark]);
 
     $this->actingAs($user)
         ->get('/dashboard')
@@ -45,7 +45,7 @@ test('le mode sombre est appliqué côté serveur dès le premier rendu', functi
 });
 
 test('le mode clair ne pose pas la classe dark côté serveur', function () {
-    $user = User::factory()->create(['theme' => Theme::Light]);
+    $user = User::factory()->admin()->create(['theme' => Theme::Light]);
 
     $this->actingAs($user)
         ->get('/dashboard')

@@ -28,11 +28,11 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 
 /**
- * Intrants : stock (quantités, alertes de seuil), consommation imputée et perte (ouvrier) ;
+ * Intrants : stock (quantités, alertes de seuil), consommation imputée et perte (inventory.consume) ;
  * achat avec justificatif, ajustement, annulation d'achat et catalogue (admin).
  *
  * Données financières (valeurs, coût moyen, montants) chargées seulement si l'utilisateur
- * peut les voir (policy viewValues) : rien n'atteint la réponse d'un ouvrier (section 8).
+ * peut les voir (policy viewValues) : rien n'atteint la réponse d'un compte sans finance.view (section 8).
  *
  * @property-read bool $canSeeValues
  * @property-read Collection<int, InventoryItem> $items
@@ -85,7 +85,7 @@ class InventoryIndex extends Component
     }
 
     /**
-     * Admin : tous les intrants non archivés. Ouvrier : actifs, ou désactivés avec du stock.
+     * Avec inventory.manage : tous les intrants non archivés. Sinon : actifs, ou désactivés avec du stock.
      *
      * @return Collection<int, InventoryItem>
      */
@@ -107,7 +107,7 @@ class InventoryIndex extends Component
     {
         $stock = app(InventoryMovementRepositoryInterface::class)->stockByItem();
 
-        // Ouvrier : quantités seulement.
+        // Sans finance.view : quantités seulement.
         return $this->canSeeValues ? $stock : array_map(fn (array $row): array => ['quantity' => $row['quantity'], 'value' => 0], $stock);
     }
 

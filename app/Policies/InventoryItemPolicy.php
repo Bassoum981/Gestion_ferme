@@ -7,7 +7,7 @@ use App\Models\InventoryItem;
 use App\Models\User;
 
 /**
- * Intrants (CLAUDE.md, section 7) : stock en quantités lisible par qui consomme (ouvrier, admin) ;
+ * Intrants (CLAUDE.md, section 7) : stock en quantités lisible par qui consomme (inventory.consume) ;
  * catalogue (création, modification, archivage) réservé à l'admin (expenses.manage).
  */
 class InventoryItemPolicy

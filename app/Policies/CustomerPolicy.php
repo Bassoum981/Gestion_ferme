@@ -7,7 +7,7 @@ use App\Models\Customer;
 use App\Models\User;
 
 /**
- * Clients : admin et vendeur (sales.manage). L'ouvrier n'y a pas accès.
+ * Clients : sales.manage.
  */
 class CustomerPolicy
 {

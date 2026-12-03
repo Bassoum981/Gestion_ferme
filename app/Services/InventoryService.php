@@ -79,7 +79,7 @@ class InventoryService
     }
 
     /**
-     * Consommation (ouvrier), imputable à un lot actif, un cheptel ou un animal présent.
+     * Consommation, imputable à un lot actif, un cheptel ou un animal présent.
      *
      * @throws InventoryRuleException
      */
@@ -96,7 +96,7 @@ class InventoryService
     }
 
     /**
-     * Perte (aliment avarié, vaccin périmé…), saisie par l'ouvrier.
+     * Perte (aliment avarié, vaccin périmé…), saisie sur le terrain.
      *
      * @throws InventoryRuleException
      */

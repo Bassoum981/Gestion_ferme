@@ -19,7 +19,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Archivage = soft delete, refusé si l'élément est utilisé (`isInUse()` des repositories, **à compléter à chaque sprint qui ajoute une table liée** : lots, incubations, cheptels, stock, ventes, dépenses).
 - Données de référence : `SettingsSeeder` (idempotent ; prix produits à 0 FCFA à renseigner).
 
-**Sprint 3 — Lots de volailles : terminé (2026-12-03).** `/aviculture/lots` (liste filtrée par statut, création) et `/aviculture/lots/{id}` (fiche, saisie mortalité / sortie, correction, modification, réforme, clôture). `PoultryBatchService` (effectif calculé, verrou `lockForUpdate` sur le lot à chaque saisie), policies `PoultryBatchPolicy` (`record`, `changeStatus`) et `BatchEntryPolicy` (ouvrier : ses saisies du jour). Espèces : champ `code` (abréviation, préfixe des lots).
+**Sprint 3 — Lots de volailles : terminé (2026-12-03).** `/aviculture/lots` (liste filtrée par statut, création) et `/aviculture/lots/{id}` (fiche, saisie mortalité / sortie, correction, modification, réforme, clôture). `PoultryBatchService` (effectif calculé, verrou `lockForUpdate` sur le lot à chaque saisie), policies `PoultryBatchPolicy` (`record`, `changeStatus`) et `BatchEntryPolicy`. Espèces : champ `code` (abréviation, préfixe des lots).
 
 **Sprint 4 — Œufs : terminé (2026-12-03).** `/aviculture/oeufs` (collecte du jour : une ligne par lot de ponte / reproduction actif, choix du jour `?jour=`, saisie ou correction) et `/aviculture/oeufs/stock` (stock vrac par espèce, historique, casse / autoconsommation, ajustement admin). `EggStockService` (verrou sur la ligne de l'espèce, corrections par mouvements de différence), policies `EggCollectionPolicy` (`update`) et `EggStockMovementPolicy` (`viewAny`, `recordLoss`, `adjust`). En-tête commun `<x-poultry.eggs-header active="…">`.
 
@@ -29,13 +29,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Sprint 7 — Produits finis : terminé (2026-12-06), puis retiré le 2026-12-03 (vente à la commande, voir « Recettes »).** `/production` (conditionnement des œufs, abattage et mise en boîtes, historique, annulation admin ; `?lot=` pré-remplit la mise en boîtes depuis la fiche d'un lot) et `/stock-produits` (stock par produit, historique, perte, ajustement). `ProductStockService` (verrous lot → espèce → produit → opération), tables `production_runs` et `product_stock_movements` (append-only), policies `ProductionRunPolicy` (`cancel`) et `ProductStockMovementPolicy` (`recordLoss`, `adjust`). Permission `production.manage` (admin) : relancer `RolesAndPermissionsSeeder` après déploiement. L'abattage d'un lot ne se saisit plus en sortie manuelle.
 
-**Sprint 8 — Intrants & dépenses : terminé (2026-12-07).** `/intrants` (stock en quantités décimales, alerte de seuil, consommation imputée et perte par l'ouvrier ; achat avec justificatif, ajustement, annulation d'achat, catalogue et valeurs par l'admin), `/depenses` (par mois / catégorie, total, justificatif) et `/intrants/fournisseurs` (admin), justificatif via `/depenses/{id}/justificatif` (disque privé `local`, `ExpensePolicy::view`). `InventoryService` (coût moyen pondéré figé sur chaque mouvement, colonne `value` en FCFA signés, verrou sur l'intrant), `ExpenseService`, `CostTargetResolver` (imputation lot / cheptel / animal, alias de morph map), `App\Support\Quantity` (millièmes entiers). Les écrans de l'ouvrier ne chargent jamais `value` (`recent(..., withValues: false)`). **Production : volume persistant pour `storage/app/private`** (justificatifs).
+**Sprint 8 — Intrants & dépenses : terminé (2026-12-07).** `/intrants` (stock en quantités décimales, alerte de seuil, consommation imputée et perte ; achat avec justificatif, ajustement, annulation d'achat, catalogue et valeurs par l'admin), `/depenses` (par mois / catégorie, total, justificatif) et `/intrants/fournisseurs` (admin), justificatif via `/depenses/{id}/justificatif` (disque privé `local`, `ExpensePolicy::view`). `InventoryService` (coût moyen pondéré figé sur chaque mouvement, colonne `value` en FCFA signés, verrou sur l'intrant), `ExpenseService`, `CostTargetResolver` (imputation lot / cheptel / animal, alias de morph map), `App\Support\Quantity` (millièmes entiers). Sans `finance.view`, les écrans ne chargent jamais `value` (`recent(..., withValues: false)`). **Production : volume persistant pour `storage/app/private`** (justificatifs).
 
 **Sprint 9 — Ventes : terminé (2026-12-03), puis remplacé le même jour par le journal des recettes (ci-dessous).** `/ventes` (filtres toutes / brouillons / non soldées / annulées, recherche, créances, création d'un brouillon), `/ventes/{id}` (lignes, remise, confirmation, paiements, annulation), `/ventes/clients`, facture PDF `/ventes/{id}/facture` (dompdf, vente confirmée ou annulée), mentions de facture dans `/parametrage/ferme`. `SaleService` (verrous vente → produits → animaux), `CustomerService`, `FarmSettingService` ; tables `customers`, `sales`, `sale_items` (morph `product` / `animal`), `payments`, `farm_settings`. Policies `SalePolicy` (`update` = brouillon, `addAnimal`, `recordPayment`, `deletePayment`, `cancel`), `CustomerPolicy`, `FarmSettingPolicy`. Permission `sales.supervise` (admin) : relancer `RolesAndPermissionsSeeder` après déploiement. Journal d'audit : `activityLogExtra()` pour tracer les attributs fixés par les services.
 
 **Refonte — Recettes : terminée (2026-12-03).** La ferme vend à la commande : plus de stock de produits finis (`/production`, `/stock-produits`, tables `production_runs` / `product_stock_movements`, permissions `production.*` et `stock.view` supprimées) ni de ventes / facture PDF / mentions de la ferme (tables `sales`, `sale_items`, `payments`, `farm_settings` supprimées par la migration `2026_12_09_090000`, irréversible). L'abattage redevient une sortie manuelle du lot. `/recettes` (mois, encaissé / dû / créances, filtres, saisie avec encaissement immédiat facultatif), `/recettes/{id}` (correction, encaissements, annulation), `/recettes/clients`. `RevenueService` (une recette = un objet : produit, animal ou libellé ; produit « œufs » → sortie `sale` du vrac ; animal → `sold`), tables `revenues` (numéro `REC-AAAA-NNNNN`) et `revenue_payments`, `RevenuePolicy` (`createAnimal`, `update`, `recordPayment`, `deletePayment`, `cancel`). Après déploiement : `migrate` puis relancer `RolesAndPermissionsSeeder`. Paquet `barryvdh/laravel-dompdf` retiré.
 
-**Sprint 10 — Dashboard : terminé (2026-12-03).** `/dashboard` (`Livewire\Dashboard\DashboardPage`) : pour l'admin (`finance.view`), alertes, finances du mois / de l'année (`?mois=`) avec graphique 12 mois, créances, meilleurs clients, ponte par lot (jour / 7 j / 30 j, mortalité) avec courbe 30 j, œufs en vrac, taux d'incubation de l'année, ruminants (effectifs, naissances, sorties), marges par lot / cheptel ; pour l'ouvrier et le vendeur, raccourcis et alertes de leur périmètre, **sans aucun montant** (rien de financier n'est calculé pour eux). `KpiService` + `KpiRepositoryInterface` (agrégats Query Builder). Seuil de chute de ponte dans `/parametrage/alertes` (table `app_settings`, `AppSettingService`). Exports CSV `/exports` (admin) : recettes, dépenses, mouvements d'intrants, collectes, lots, ruminants (fiches, événements) via `CsvExportService` (BOM, « ; », formules neutralisées) et `CsvExportController`. Courbe de poids sur la fiche animal. Graphiques : composant `<x-chart :config>` (Alpine `apexChart`, couleurs lues depuis les tokens Tailwind, ApexCharts chargé à la demande).
+**Sprint 10 — Dashboard : terminé (2026-12-03).** `/dashboard` (`Livewire\Dashboard\DashboardPage`) : pour l'admin (`finance.view`), alertes, finances du mois / de l'année (`?mois=`) avec graphique 12 mois, créances, meilleurs clients, ponte par lot (jour / 7 j / 30 j, mortalité) avec courbe 30 j, œufs en vrac, taux d'incubation de l'année, ruminants (effectifs, naissances, sorties), marges par lot / cheptel . `KpiService` + `KpiRepositoryInterface` (agrégats Query Builder). Seuil de chute de ponte dans `/parametrage/alertes` (table `app_settings`, `AppSettingService`). Exports CSV `/exports` (admin) : recettes, dépenses, mouvements d'intrants, collectes, lots, ruminants (fiches, événements) via `CsvExportService` (BOM, « ; », formules neutralisées) et `CsvExportController`. Courbe de poids sur la fiche animal. Graphiques : composant `<x-chart :config>` (Alpine `apexChart`, couleurs lues depuis les tokens Tailwind, ApexCharts chargé à la demande).
+
+**Refonte — Administrateurs uniquement : terminée (2026-12-03).** Rôles `worker` / `seller` retirés (enum `Role`, migration `2026_12_11_090000`, seeder), règles « l'ouvrier corrige ses saisies du jour » retirées des policies (`BatchEntryPolicy`, `EggCollectionPolicy`, `IncubationPolicy`, `AnimalEventPolicy`), accueil sans montant supprimé (`/dashboard` exige `finance.view`). Après déploiement : `migrate` puis relancer `RolesAndPermissionsSeeder` ; un compte qui n'avait que `worker` / `seller` doit recevoir le rôle `admin`.
 
 **Prochaine étape :** sprint 11 — Production (Dockerfile / Nixpacks, déploiement Coolify, sauvegardes, monitoring).
 
@@ -95,9 +97,9 @@ Les conditionnements sont **des données configurables** (table `packagings`), j
 ### Utilisateurs
 | Rôle | Périmètre |
 |---|---|
-| `admin` | Tout : finances, utilisateurs, paramétrage, rapports |
-| `worker` (ouvrier) | Saisie terrain : collecte d'œufs, mortalité, consommation d'aliment, incubation, événements animaux. **Aucun accès aux finances.** |
-| `seller` (vendeur) | Clients, ventes, paiements, stock de produits finis. **Aucun accès aux dépenses ni aux utilisateurs.** |
+| `admin` | Tout : saisie terrain, finances, recettes, utilisateurs, paramétrage, rapports |
+
+**L'application est réservée aux administrateurs de la ferme** (décision du 2026-12-03) : ni ouvrier ni vendeur n'y ont de compte. Plusieurs admins peuvent exister, tous avec les mêmes droits ; le journal d'activité trace qui a fait quoi. Les rôles `worker` / `seller` des premiers sprints ont été retirés.
 
 Connexion internet stable : application web responsive classique (pas de mode hors-ligne).
 
@@ -129,7 +131,7 @@ Connexion internet stable : application web responsive classique (pas de mode ho
   - `accent` (rouge) : **uniquement** pour les alertes et erreurs.
   Utiliser ces tokens Tailwind, jamais de couleurs en dur (`#…`) dans les vues.
 - **Dark mode natif** (classe `dark` Tailwind, préférence mémorisée par utilisateur).
-- Mobile-first : les ouvriers saisissent depuis un téléphone. Formulaires de saisie terrain courts, gros boutons, saisie numérique.
+- Mobile-first : la saisie terrain se fait depuis un téléphone. Formulaires de saisie terrain courts, gros boutons, saisie numérique.
 
 ---
 
@@ -275,20 +277,11 @@ La ferme travaille **à la commande** : aucun stock de barquettes ni de boîtes.
 
 ## 7. Permissions
 
-Permissions fines `spatie` (ex. `poultry.record`, `sales.manage`, `finance.view`, `settings.manage`, `users.manage`), regroupées par rôle via un seeder (`RolesAndPermissionsSeeder`).
+Permissions fines `spatie` (ex. `poultry.record`, `sales.manage`, `finance.view`, `settings.manage`, `users.manage`), toutes accordées au seul rôle `admin` par `RolesAndPermissionsSeeder` (matrice dans `App\Enums\Role::permissions()` ; le seeder supprime aussi les rôles qui ne sont plus dans l'enum).
 
-| Domaine | admin | worker | seller |
-|---|---|---|---|
-| Paramétrage (espèces, conditionnements, bâtiments) | ✅ | ❌ | ❌ |
-| Lots, mortalité, collecte d'œufs | ✅ | ✅ saisie | 👁 lecture |
-| Incubation | ✅ | ✅ saisie | ❌ |
-| Ruminants & événements | ✅ | ✅ saisie | 👁 lecture |
-| Clients, recettes, encaissements | ✅ | ❌ | ✅ (animal, annulation : admin) |
-| Intrants (consommation) | ✅ | ✅ saisie | ❌ |
-| Achats, dépenses, finances, KPI financiers | ✅ | ❌ | ❌ |
-| Utilisateurs | ✅ | ❌ | ❌ |
+Les permissions restent dans le code (policies, `$this->authorize()` dans chaque action) : un compte sans rôle n'accède à rien, et un rôle limité pourrait être réintroduit sans reprendre les écrans. Les tests de refus utilisent un compte sans rôle ; pour prouver qu'une action Livewire s'autorise elle-même, `mountedThenStranger()` (tests/Pest.php) monte le composant en admin puis bascule la session.
 
-Un `worker` ne peut **modifier** que ses propres saisies du jour ; au-delà, seul l'admin corrige (via ajustement).
+Toute saisie est corrigeable par un admin (pas de règle « ses saisies du jour ») ; les mouvements append-only se corrigent par différence ou ajustement.
 
 ---
 
@@ -302,7 +295,7 @@ Un `worker` ne peut **modifier** que ses propres saisies du jour ; au-delà, seu
 - Pas de requêtes SQL brutes avec concaténation ; Query Builder / bindings uniquement.
 - Upload de justificatifs : validation MIME + taille, stockage hors `public/` (disk privé), téléchargement via route autorisée.
 - Rate limiting sur la connexion ; mots de passe forts ; 2FA recommandé pour `admin`.
-- Aucune donnée financière exposée aux rôles non autorisés, **y compris dans les réponses Livewire** (ne pas charger de montants dans les composants des workers).
+- Aucune donnée financière exposée aux rôles non autorisés, **y compris dans les réponses Livewire** (ne pas charger de montants pour un compte sans `finance.view`).
 - `.env` jamais commité ; `APP_DEBUG=false` en production ; HTTPS forcé.
 - Journal d'activité sur toutes les modifications de données métier.
 - Sauvegardes quotidiennes de la base, copiées **hors du VPS**.
@@ -419,3 +412,4 @@ Un `worker` ne peut **modifier** que ses propres saisies du jour ; au-delà, seu
 | 2026-12-03 | Taux de ponte : effectif du jour = initial − sorties antérieures au jour ; périodes calculées sur les seuls jours collectés ; chute = dernier jour collecté (aujourd'hui ou hier) vs moyenne des 7 jours précédents (3 jours minimum) |
 | 2026-12-03 | Lots reproducteurs exclus des marges : centre de coût par espèce et par année (coûts imputés − recettes, dont œufs de table vendus) ; coût du poussin = coût net ÷ éclos de l'année, reporté sur les lots de chair / ponte issus d'éclosion (coût net de l'année de début × effectif initial ÷ éclos, sans arrondi intermédiaire) ; calcul à l'affichage, pas de report sur les reproducteurs eux-mêmes |
 | 2026-12-03 | Exports CSV « du … au … » (3 ans max), format Excel français (« ; », UTF-8 BOM, FCFA entiers) ; fiches ruminants = état actuel ; export des recettes ajouté |
+| 2026-12-03 | **Application réservée aux administrateurs de la ferme** : rôles ouvrier et vendeur supprimés, un seul rôle `admin` (tous les admins ont les mêmes droits) ; permissions fines conservées ; plus de règle « ses saisies du jour » ; remplace les décisions antérieures sur les droits de l'ouvrier et du vendeur |

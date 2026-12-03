@@ -7,7 +7,7 @@ use App\Models\User;
 
 /**
  * Stock d'œufs en vrac (CLAUDE.md, sections 4.3, 5 et 7).
- * - lecture : admin, ouvrier, vendeur (quantités uniquement, aucun montant) ;
+ * - lecture : poultry.view (quantités uniquement, aucun montant) ;
  * - sortie de casse ou d'autoconsommation : saisie terrain (poultry.record) ;
  * - ajustement d'inventaire : correction au-delà de la saisie du jour, réservée à l'admin
  *   (poultry.manage), motif obligatoire.

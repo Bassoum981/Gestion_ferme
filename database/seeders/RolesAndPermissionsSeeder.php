@@ -35,6 +35,12 @@ class RolesAndPermissionsSeeder extends Seeder
         // Sans cet appel, syncPermissions lève PermissionDoesNotExist sur une base neuve.
         $registrar->forgetCachedPermissions();
 
+        // Rôles retirés de l'application (ouvrier, vendeur le 2026-12-03) : supprimés pour que
+        // la base reflète exactement l'enum (les liens utilisateur ↔ rôle suivent en cascade).
+        RoleModel::query()
+            ->whereNotIn('name', array_map(static fn (Role $role): string => $role->value, Role::cases()))
+            ->delete();
+
         foreach (Role::cases() as $role) {
             RoleModel::findOrCreate($role->value, 'web')
                 ->syncPermissions(array_map(

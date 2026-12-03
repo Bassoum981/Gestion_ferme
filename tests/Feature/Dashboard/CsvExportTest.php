@@ -22,12 +22,12 @@ function exportPeriod(): array
     return ['du' => CarbonImmutable::today()->startOfMonth()->toDateString(), 'au' => CarbonImmutable::today()->toDateString()];
 }
 
-test('exports : admin seulement', function (string $role) {
-    $this->actingAs(User::factory()->{$role}()->create());
+test('exports : admin seulement', function () {
+    $this->actingAs(User::factory()->create());
 
     $this->get(route('exports.index'))->assertForbidden();
     $this->get(route('exports.download', ['type' => 'depenses'] + exportPeriod()))->assertForbidden();
-})->with(['worker', 'seller']);
+});
 
 test('export des dépenses : BOM, séparateur « ; », dates françaises, formule neutralisée', function () {
     $this->actingAs(User::factory()->admin()->create());

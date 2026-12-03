@@ -11,10 +11,9 @@ test('la policy des couveuses est enregistrée', function () {
     expect(Gate::getPolicyFor(Incubator::class))->toBeInstanceOf(IncubatorPolicy::class);
 });
 
-test('accès aux couveuses : admin oui, ouvrier et vendeur non', function () {
+test('accès aux couveuses : admin oui, compte sans rôle non', function () {
     $this->actingAs(User::factory()->admin()->create())->get(route('settings.incubators'))->assertOk();
-    $this->actingAs(User::factory()->worker()->create())->get(route('settings.incubators'))->assertForbidden();
-    $this->actingAs(User::factory()->seller()->create())->get(route('settings.incubators'))->assertForbidden();
+    $this->actingAs(User::factory()->create())->get(route('settings.incubators'))->assertForbidden();
 });
 
 test('l\'admin crée, modifie puis archive une couveuse', function () {
@@ -55,7 +54,7 @@ test('chaque action vérifie l\'autorisation', function (string $action, bool $w
     $this->actingAs(User::factory()->admin()->create());
     $component = Livewire::test(IncubatorManager::class);
 
-    $this->actingAs(User::factory()->seller()->create());
+    $this->actingAs(User::factory()->create());
     $component->call($action, ...($withId ? [$incubator->id] : []))->assertForbidden();
 })->with([
     'create' => ['create', false],

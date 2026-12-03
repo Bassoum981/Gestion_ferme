@@ -9,18 +9,18 @@ use App\Models\Species;
 use App\Models\User;
 use Livewire\Livewire;
 
-test('les cheptels sont visibles des trois rôles avec l\'effectif présent', function (string $role) {
+test('les cheptels sont visibles de l\'admin avec l\'effectif présent', function () {
     $herd = Herd::factory()->create();
     Animal::factory()->for($herd)->count(2)->create();
     Animal::factory()->for($herd)->male()->create();
     Animal::factory()->for($herd)->status(AnimalStatus::Dead)->create();
-    $this->actingAs(User::factory()->{$role}()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     $this->get(route('livestock.herds.index'))
         ->assertOk()
         ->assertSee($herd->name)
         ->assertSee('2 femelle(s) · 1 mâle(s)');
-})->with(['admin', 'worker', 'seller']);
+});
 
 test('l\'admin crée, modifie et archive un cheptel', function () {
     $cattle = Species::factory()->livestock()->create();
@@ -64,11 +64,10 @@ test('un cheptel avec des animaux ne s\'archive pas', function () {
     expect($herd->fresh()->trashed())->toBeFalse();
 });
 
-test('ouvrier et vendeur ne gèrent pas les cheptels', function (string $role) {
+test('un compte sans rôle ne gère pas les cheptels', function () {
     $herd = Herd::factory()->create();
-    $this->actingAs(User::factory()->{$role}()->create());
 
-    Livewire::test(HerdIndex::class)->call('create')->assertForbidden();
-    Livewire::test(HerdIndex::class)->call('edit', $herd->id)->assertForbidden();
-    Livewire::test(HerdIndex::class)->call('archive', $herd->id)->assertForbidden();
-})->with(['worker', 'seller']);
+    mountedThenStranger(HerdIndex::class)->call('create')->assertForbidden();
+    mountedThenStranger(HerdIndex::class)->call('edit', $herd->id)->assertForbidden();
+    mountedThenStranger(HerdIndex::class)->call('archive', $herd->id)->assertForbidden();
+});

@@ -13,10 +13,9 @@ test('la policy des conditionnements est enregistrée', function () {
     expect(Gate::getPolicyFor(Packaging::class))->toBeInstanceOf(PackagingPolicy::class);
 });
 
-test('accès aux conditionnements : admin oui, ouvrier et vendeur non', function () {
+test('accès aux conditionnements : admin oui, compte sans rôle non', function () {
     $this->actingAs(User::factory()->admin()->create())->get(route('settings.packagings'))->assertOk();
-    $this->actingAs(User::factory()->worker()->create())->get(route('settings.packagings'))->assertForbidden();
-    $this->actingAs(User::factory()->seller()->create())->get(route('settings.packagings'))->assertForbidden();
+    $this->actingAs(User::factory()->create())->get(route('settings.packagings'))->assertForbidden();
 });
 
 test('l\'admin crée, modifie puis archive un conditionnement', function () {
@@ -73,7 +72,7 @@ test('chaque action vérifie l\'autorisation', function (string $action, bool $w
     $this->actingAs(User::factory()->admin()->create());
     $component = Livewire::test(PackagingManager::class);
 
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->create());
     $component->call($action, ...($withId ? [$packaging->id] : []))->assertForbidden();
 })->with([
     'create' => ['create', false],

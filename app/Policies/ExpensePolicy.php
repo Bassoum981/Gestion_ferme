@@ -7,7 +7,7 @@ use App\Models\Expense;
 use App\Models\User;
 
 /**
- * Dépenses et justificatifs : admin uniquement (expenses.manage). L'ouvrier et le vendeur
+ * Dépenses et justificatifs : expenses.manage. Les comptes sans cette permission
  * n'ont aucun accès aux montants (CLAUDE.md, sections 7 et 8).
  */
 class ExpensePolicy

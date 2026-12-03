@@ -13,14 +13,11 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
- * Page d'accueil.
- *
- * - Admin (finance.view) : tableau de bord complet (KPI, graphiques, alertes, finances).
- * - Ouvrier, vendeur : raccourcis et alertes de leur périmètre, sans aucun montant. Les
- *   indicateurs financiers ne sont jamais calculés pour eux (rien dans la réponse Livewire).
+ * Page d'accueil : tableau de bord complet (KPI, graphiques, alertes, finances).
+ * Réservé à finance.view : l'application n'a que des administrateurs, mais un compte sans
+ * rôle ne doit rien voir (aucun montant calculé pour lui).
  *
  * @property-read CarbonImmutable $monthStart
- * @property-read bool $isAdmin
  */
 #[Layout('layouts.app')]
 #[Title('Tableau de bord')]
@@ -31,6 +28,8 @@ class DashboardPage extends Component
 
     public function mount(): void
     {
+        $this->authorize(Permission::FinanceView->value);
+
         // Mois venu de l'URL : format AAAA-MM strict, jamais dans le futur, sinon le mois courant.
         if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $this->month) !== 1 || $this->month > today()->format('Y-m')) {
             $this->month = today()->format('Y-m');
@@ -41,12 +40,6 @@ class DashboardPage extends Component
     public function monthStart(): CarbonImmutable
     {
         return (CarbonImmutable::createFromFormat('!Y-m', $this->month) ?: CarbonImmutable::today())->startOfMonth();
-    }
-
-    #[Computed]
-    public function isAdmin(): bool
-    {
-        return auth()->user()?->can(Permission::FinanceView->value) ?? false;
     }
 
     public function previousMonth(): void
@@ -67,26 +60,9 @@ class DashboardPage extends Component
 
     public function render(KpiService $kpis): View
     {
+        $this->authorize(Permission::FinanceView->value);
+
         $today = CarbonImmutable::today();
-
-        if ($this->isAdmin) {
-            return $this->adminView($kpis, $today);
-        }
-
-        $user = auth()->user();
-        abort_if($user === null, 403);
-
-        // Alertes non financières, chacune réservée au rôle qui peut agir.
-        return view('livewire.dashboard.home', [
-            'lowInventory' => $user->can(Permission::InventoryConsume->value) ? $kpis->lowInventory() : [],
-            'hatches' => $user->can(Permission::IncubationRecord->value) ? $kpis->upcomingHatches($today) : [],
-            'layingDrops' => $user->can(Permission::PoultryRecord->value) ? $kpis->layingDrops($today) : [],
-            'eggStock' => $user->can(Permission::PoultryView->value) ? $kpis->eggStock() : [],
-        ]);
-    }
-
-    private function adminView(KpiService $kpis, CarbonImmutable $today): View
-    {
         $monthEnd = $this->monthStart->endOfMonth();
         $laying = $kpis->layingBatches($today);
         $finance = $kpis->finance($this->monthStart);

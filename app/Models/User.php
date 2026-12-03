@@ -13,7 +13,7 @@ use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
 
 /**
- * Utilisateur de l'application (admin, ouvrier ou vendeur).
+ * Utilisateur de l'application (administrateur de la ferme).
  *
  * Rôles et permissions : spatie/laravel-permission, matrice dans App\Enums\Role.
  *

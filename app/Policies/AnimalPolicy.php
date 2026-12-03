@@ -8,8 +8,8 @@ use App\Models\User;
 
 /**
  * Animaux (CLAUDE.md, section 7) :
- * - lecture : admin, ouvrier, vendeur (livestock.view) ;
- * - événements (pesée, soins, naissance, transfert, sorties) : admin, ouvrier (livestock.record) ;
+ * - lecture : livestock.view ;
+ * - événements (pesée, soins, naissance, transfert, sorties) : livestock.record ;
  * - fiche (création, modification, archivage) : admin (livestock.manage) ;
  * - prix d'achat : donnée financière, finance.view uniquement.
  */

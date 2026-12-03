@@ -37,7 +37,7 @@ interface InventoryMovementRepositoryInterface
 
     /**
      * Derniers mouvements, éventuellement d'un intrant. Sans $withValues, la colonne `value`
-     * n'est pas chargée (écrans de l'ouvrier : aucune donnée financière, CLAUDE.md section 8).
+     * n'est pas chargée (écrans sans finance.view : aucune donnée financière, CLAUDE.md section 8).
      *
      * @return Collection<int, InventoryMovement>
      */

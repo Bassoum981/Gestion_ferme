@@ -27,43 +27,21 @@ test("l'admin a toutes les permissions", function () {
     }
 });
 
-test("l'ouvrier n'a aucun accès aux finances, recettes, dépenses, paramétrage ni utilisateurs", function () {
-    $worker = User::factory()->worker()->create();
+test('un seul rôle : administrateur ; un compte sans rôle n\'a aucune permission', function () {
+    expect(Role::cases())->toBe([Role::Admin]);
 
-    foreach ([
-        Permission::FinanceView,
-        Permission::SalesManage,
-        Permission::SalesSupervise,
-        Permission::ExpensesManage,
-        Permission::SettingsManage,
-        Permission::UsersManage,
-        Permission::ActivityView,
-    ] as $permission) {
-        expect($worker->can($permission->value))->toBeFalse("ouvrier ne devrait pas avoir {$permission->value}");
+    $stranger = User::factory()->create();
+    foreach (Permission::cases() as $permission) {
+        expect($stranger->can($permission->value))->toBeFalse("un compte sans rôle ne devrait pas avoir {$permission->value}");
     }
-
-    expect($worker->can(Permission::PoultryRecord->value))->toBeTrue();
 });
 
-test("le vendeur n'a accès ni aux dépenses, ni aux utilisateurs, ni à la saisie terrain", function () {
-    $seller = User::factory()->seller()->create();
+test('le seeder supprime les rôles retirés de l\'application', function () {
+    RoleModel::findOrCreate('worker', 'web');
 
-    foreach ([
-        Permission::ExpensesManage,
-        Permission::UsersManage,
-        Permission::FinanceView,
-        Permission::SettingsManage,
-        Permission::PoultryRecord,
-        Permission::LivestockRecord,
-        Permission::IncubationRecord,
-        Permission::InventoryConsume,
-        Permission::SalesSupervise,
-    ] as $permission) {
-        expect($seller->can($permission->value))->toBeFalse("vendeur ne devrait pas avoir {$permission->value}");
-    }
+    $this->seed(RolesAndPermissionsSeeder::class);
 
-    expect($seller->can(Permission::SalesManage->value))->toBeTrue()
-        ->and($seller->can(Permission::PoultryView->value))->toBeTrue();
+    expect(RoleModel::pluck('name')->all())->toBe([Role::Admin->value]);
 });
 
 test('chaque rôle a exactement les permissions de la matrice', function (Role $role) {
@@ -85,10 +63,10 @@ test('le seeder fonctionne sur une base vide sans événements de modèle (comme
 });
 
 test('le seeder est idempotent et réaligne un rôle modifié à la main', function () {
-    RoleModel::findByName(Role::Worker->value)->givePermissionTo(Permission::FinanceView->value);
+    RoleModel::findByName(Role::Admin->value)->revokePermissionTo(Permission::FinanceView->value);
 
     $this->seed(RolesAndPermissionsSeeder::class);
 
     expect(PermissionModel::count())->toBe(count(Permission::cases()))
-        ->and(User::factory()->worker()->create()->can(Permission::FinanceView->value))->toBeFalse();
+        ->and(User::factory()->admin()->create()->can(Permission::FinanceView->value))->toBeTrue();
 });

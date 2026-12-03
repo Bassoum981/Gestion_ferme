@@ -25,22 +25,22 @@ test('la policy des incubations est enregistrée', function () {
     expect(Gate::getPolicyFor(Incubation::class))->toBeInstanceOf(IncubationPolicy::class);
 });
 
-test('la liste est accessible à l\'admin et à l\'ouvrier, interdite au vendeur', function () {
+test('la liste est accessible à l\'admin, interdite sans rôle', function () {
     $incubation = Incubation::factory()->create();
 
-    foreach (['admin', 'worker'] as $role) {
+    foreach (['admin'] as $role) {
         $this->actingAs(User::factory()->{$role}()->create());
         $this->get(route('incubation.index'))->assertOk()->assertSee($incubation->species->name);
     }
 
-    $this->actingAs(User::factory()->seller()->create());
+    $this->actingAs(User::factory()->create());
     $this->get(route('incubation.index'))->assertForbidden();
 });
 
 test('le filtre sépare incubations en cours et terminées', function () {
     $running = Incubation::factory()->create();
     $failed = Incubation::factory()->create(['status' => 'failed', 'failure_reason' => 'Panne']);
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     $component = Livewire::test(IncubationIndex::class);
     expect($component->instance()->incubations->modelKeys())->toBe([$running->id]);
@@ -52,10 +52,10 @@ test('le filtre sépare incubations en cours et terminées', function () {
     expect($component->instance()->incubations->modelKeys())->toEqualCanonicalizing([$running->id, $failed->id]);
 });
 
-test('l\'ouvrier met des œufs en couveuse : redirection vers la fiche, stock diminué', function () {
+test('l\'admin met des œufs en couveuse : redirection vers la fiche, stock diminué', function () {
     $species = speciesInStock(300);
     $incubator = Incubator::factory()->create(['capacity_eggs' => 500]);
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     $component = Livewire::test(IncubationIndex::class)
         ->call('create')
@@ -76,7 +76,7 @@ test('stock insuffisant ou couveuse pleine : erreur sous le nombre d\'œufs', fu
     $species = speciesInStock(100);
     $small = Incubator::factory()->create(['capacity_eggs' => 50]);
     $big = Incubator::factory()->create(['capacity_eggs' => 500]);
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     Livewire::test(IncubationIndex::class)
         ->call('create')
@@ -95,7 +95,7 @@ test('stock insuffisant ou couveuse pleine : erreur sous le nombre d\'œufs', fu
 
 test('une espèce sans durée d\'incubation est refusée à la validation', function () {
     $species = Species::factory()->create(['incubation_days' => null]);
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     Livewire::test(IncubationIndex::class)
         ->call('create')
@@ -106,8 +106,9 @@ test('une espèce sans durée d\'incubation est refusée à la validation', func
         ->assertHasErrors(['form.species_id' => 'exists']);
 });
 
-test('le vendeur ne peut pas mettre en couveuse', function () {
-    $this->actingAs(User::factory()->seller()->create());
-
+test('un compte sans rôle n\'ouvre pas l\'incubation et ne met pas en couveuse', function () {
+    $this->actingAs(User::factory()->create());
     Livewire::test(IncubationIndex::class)->assertForbidden();
+
+    mountedThenStranger(IncubationIndex::class)->call('save')->assertForbidden();
 });

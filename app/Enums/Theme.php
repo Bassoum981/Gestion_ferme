@@ -6,7 +6,7 @@ namespace App\Enums;
  * Préférence d'affichage (clair / sombre) mémorisée par utilisateur.
  *
  * « system » suit le réglage du téléphone ou de l'ordinateur : c'est la valeur
- * par défaut, pour qu'un ouvrier n'ait rien à configurer à sa première connexion.
+ * par défaut, pour qu'un nouvel utilisateur n'ait rien à configurer à sa première connexion.
  */
 enum Theme: string
 {

@@ -105,7 +105,7 @@ class KpiService
 
     /**
      * Alertes du jour : intrants sous le seuil, éclosions imminentes, chutes de ponte.
-     * Aucune valeur monétaire : ces alertes sont aussi montrées à l'ouvrier.
+     * Aucune valeur monétaire.
      *
      * @return array{inventory: list<array{item: InventoryItem, stock: int}>, hatches: list<Incubation>, laying: list<array{batch: PoultryBatch, date: string, rate: float, average: float, drop: float}>}
      */

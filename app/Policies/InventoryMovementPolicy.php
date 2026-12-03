@@ -7,7 +7,7 @@ use App\Models\InventoryMovement;
 use App\Models\User;
 
 /**
- * Mouvements d'intrants : consommation et perte par l'ouvrier (inventory.consume) ; achat,
+ * Mouvements d'intrants : consommation et perte (inventory.consume) ; achat,
  * ajustement, annulation d'achat et valeurs en FCFA par l'admin (expenses.manage).
  * Aucune méthode update/delete : les mouvements sont append-only.
  */

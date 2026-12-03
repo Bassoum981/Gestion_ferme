@@ -43,28 +43,12 @@ test('les policies des intrants et dépenses sont enregistrées', function () {
         ->and(Gate::getPolicyFor(Expense::class))->toBeInstanceOf(ExpensePolicy::class);
 });
 
-test('les intrants sont ouverts à l\'admin et à l\'ouvrier, pas au vendeur', function () {
-    foreach (['admin', 'worker'] as $role) {
-        $this->actingAs(User::factory()->{$role}()->create());
-        $this->get(route('inventory.index'))->assertOk();
-    }
-
-    $this->actingAs(User::factory()->seller()->create());
-    $this->get(route('inventory.index'))->assertForbidden();
-});
-
-test('l\'ouvrier voit les quantités mais aucun montant, ni dans le HTML ni dans la réponse Livewire', function () {
+test('les intrants sont ouverts à l\'admin, pas à un compte sans rôle', function () {
     $this->actingAs(User::factory()->admin()->create());
-    $item = stockedItem();
-    $this->actingAs(User::factory()->worker()->create());
+    $this->get(route('inventory.index'))->assertOk();
 
-    $this->get(route('inventory.index'))->assertOk()->assertSee('Aliment ponte')->assertSee('10')
-        ->assertDontSee('987 654')->assertDontSee('987654')->assertDontSee('FCFA');
-
-    $component = Livewire::test(InventoryIndex::class);
-    expect($component->instance()->movements->first()->getAttributes())->not->toHaveKey('value')
-        ->and(collect($component->instance()->stock)->pluck('value')->unique()->all())->toBe([0]);
-    $component->assertDontSee('987 654');
+    $this->actingAs(User::factory()->create());
+    $this->get(route('inventory.index'))->assertForbidden();
 });
 
 test('l\'admin voit valeur et coût moyen', function () {
@@ -74,11 +58,11 @@ test('l\'admin voit valeur et coût moyen', function () {
     $this->get(route('inventory.index'))->assertOk()->assertSee('987 654 FCFA')->assertSee('coût moyen');
 });
 
-test('l\'ouvrier enregistre une consommation décimale imputée à un lot', function () {
+test('l\'admin enregistre une consommation décimale imputée à un lot', function () {
     $this->actingAs(User::factory()->admin()->create());
     $item = stockedItem();
     $batch = PoultryBatch::factory()->create();
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     Livewire::test(InventoryIndex::class)
         ->call('newEntry', 'consumption')
@@ -99,7 +83,7 @@ test('l\'ouvrier enregistre une consommation décimale imputée à un lot', func
 test('quantité invalide ou supérieure au stock refusée', function () {
     $this->actingAs(User::factory()->admin()->create());
     $item = stockedItem();
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     Livewire::test(InventoryIndex::class)
         ->call('newEntry', 'loss')
@@ -114,20 +98,19 @@ test('quantité invalide ou supérieure au stock refusée', function () {
     expect(InventoryMovement::count())->toBe(1);
 });
 
-test('l\'ouvrier ne peut ni acheter, ni ajuster, ni gérer le catalogue, ni annuler', function () {
+test('sans rôle : ni achat, ni ajustement, ni catalogue, ni annulation', function () {
     $this->actingAs(User::factory()->admin()->create());
     $item = stockedItem();
-    $this->actingAs(User::factory()->worker()->create());
 
-    Livewire::test(InventoryIndex::class)->call('newEntry', 'purchase')->assertForbidden();
-    Livewire::test(InventoryIndex::class)->call('newEntry', 'adjustment')->assertForbidden();
-    Livewire::test(InventoryIndex::class)->call('createItem')->assertForbidden();
-    Livewire::test(InventoryIndex::class)->call('editItem', $item->id)->assertForbidden();
-    Livewire::test(InventoryIndex::class)->call('archiveItem', $item->id)->assertForbidden();
-    Livewire::test(InventoryIndex::class)->call('openCancel', InventoryMovement::sole()->id)->assertForbidden();
-    Livewire::test(InventoryIndex::class)->call('newEntry', 'autre')->assertNotFound();
+    mountedThenStranger(InventoryIndex::class)->call('newEntry', 'purchase')->assertForbidden();
+    mountedThenStranger(InventoryIndex::class)->call('newEntry', 'adjustment')->assertForbidden();
+    mountedThenStranger(InventoryIndex::class)->call('createItem')->assertForbidden();
+    mountedThenStranger(InventoryIndex::class)->call('editItem', $item->id)->assertForbidden();
+    mountedThenStranger(InventoryIndex::class)->call('archiveItem', $item->id)->assertForbidden();
+    mountedThenStranger(InventoryIndex::class)->call('openCancel', InventoryMovement::sole()->id)->assertForbidden();
+    mountedThenStranger(InventoryIndex::class)->call('newEntry', 'autre')->assertNotFound();
 
-    expect(fn () => Livewire::test(InventoryIndex::class)->set('entryKind', 'purchase'))->toThrow(CannotUpdateLockedPropertyException::class);
+    expect(fn () => mountedThenStranger(InventoryIndex::class)->set('entryKind', 'purchase'))->toThrow(CannotUpdateLockedPropertyException::class);
 });
 
 test('achat avec justificatif : stock, dépense et fichier privé', function () {

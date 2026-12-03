@@ -23,19 +23,18 @@ test('l\'admin accède à la page des espèces', function () {
         ->assertSeeLivewire(SpeciesManager::class);
 });
 
-test('ouvriers et vendeurs n\'ont pas accès au paramétrage', function (string $role) {
-    $this->actingAs(User::factory()->{$role}()->create())
+test('un compte sans rôle n\'a pas accès au paramétrage', function () {
+    $this->actingAs(User::factory()->create())
         ->get(route('settings.species'))
         ->assertForbidden();
-})->with(['worker', 'seller']);
+});
 
 test('un invité est renvoyé vers la connexion', function () {
     $this->get(route('settings.species'))->assertRedirect(route('login'));
 });
 
-test('le lien Paramétrage n\'apparaît que pour l\'admin', function () {
+test('le lien Paramétrage apparaît pour l\'admin', function () {
     $this->actingAs(User::factory()->admin()->create())->get('/dashboard')->assertSee('Paramétrage');
-    $this->actingAs(User::factory()->worker()->create())->get('/dashboard')->assertDontSee('Paramétrage');
 });
 
 test('l\'admin crée une volaille', function () {
@@ -131,14 +130,14 @@ test('l\'identifiant en cours d\'édition est verrouillé côté client', functi
 
 test('chaque action vérifie l\'autorisation, pas seulement l\'ouverture de la page', function (string $action, array $params) {
     $admin = User::factory()->admin()->create();
-    $worker = User::factory()->worker()->create();
+    $stranger = User::factory()->create();
     $species = Species::factory()->create();
 
     $this->actingAs($admin);
     $component = Livewire::test(SpeciesManager::class);
 
     // La session change en cours de route (ex. rôle retiré) : l'action doit être refusée.
-    $this->actingAs($worker);
+    $this->actingAs($stranger);
     $component->call($action, ...($params === ['id'] ? [$species->id] : []))->assertForbidden();
 })->with([
     'create' => ['create', []],

@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * Mouvement de stock d'un intrant, valorisé en FCFA. Append-only : modification et
  * suppression lèvent une exception, même hors des services.
  *
- * `value` est une donnée financière : ne jamais la charger dans un écran d'ouvrier.
+ * `value` est une donnée financière : ne la charger que pour finance.view.
  *
  * @property int $id
  * @property int $inventory_item_id

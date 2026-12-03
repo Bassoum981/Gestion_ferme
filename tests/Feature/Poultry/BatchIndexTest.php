@@ -14,14 +14,14 @@ test('la policy des lots est enregistrée', function () {
     expect(Gate::getPolicyFor(PoultryBatch::class))->toBeInstanceOf(PoultryBatchPolicy::class);
 });
 
-test('admin, ouvrier et vendeur voient la liste des lots ; un compte sans rôle non', function (string $role) {
+test('l\'admin voit la liste des lots', function () {
     $batch = PoultryBatch::factory()->create();
 
-    $this->actingAs(User::factory()->{$role}()->create())
+    $this->actingAs(User::factory()->admin()->create())
         ->get(route('poultry.batches.index'))
         ->assertOk()
         ->assertSee($batch->code);
-})->with(['admin', 'worker', 'seller']);
+});
 
 test('un compte sans rôle n\'accède pas aux lots', function () {
     $this->actingAs(User::factory()->create())->get(route('poultry.batches.index'))->assertForbidden();
@@ -30,7 +30,7 @@ test('un compte sans rôle n\'accède pas aux lots', function () {
 test('le filtre de statut masque les lots réformés par défaut', function () {
     $active = PoultryBatch::factory()->create();
     $culled = PoultryBatch::factory()->status(BatchStatus::Culled)->create();
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
 
     Livewire::test(BatchIndex::class)
         ->assertSee($active->code)
@@ -39,8 +39,8 @@ test('le filtre de statut masque les lots réformés par défaut', function () {
         ->assertSee($culled->code);
 });
 
-test('l\'ouvrier crée un lot : code généré, redirection vers la fiche', function () {
-    $user = User::factory()->worker()->create();
+test('l\'admin crée un lot : code généré, redirection vers la fiche', function () {
+    $user = User::factory()->admin()->create();
     $this->actingAs($user);
     $quail = Species::factory()->create(['code' => 'CAI']);
     $building = Building::factory()->create();
@@ -62,7 +62,7 @@ test('l\'ouvrier crée un lot : code généré, redirection vers la fiche', func
 });
 
 test('validation : volaille éligible, date passée, effectif entier positif', function () {
-    $this->actingAs(User::factory()->worker()->create());
+    $this->actingAs(User::factory()->admin()->create());
     $cattle = Species::factory()->livestock()->create();
 
     Livewire::test(BatchIndex::class)
@@ -82,8 +82,7 @@ test('validation : volaille éligible, date passée, effectif entier positif', f
     expect(PoultryBatch::count())->toBe(0);
 });
 
-test('le vendeur ne peut pas créer de lot', function (string $action) {
-    $this->actingAs(User::factory()->seller()->create());
+test('un compte sans rôle ne peut pas créer de lot', function (string $action) {
 
-    Livewire::test(BatchIndex::class)->call($action)->assertForbidden();
+    mountedThenStranger(BatchIndex::class)->call($action)->assertForbidden();
 })->with(['create', 'save']);

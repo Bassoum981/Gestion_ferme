@@ -14,12 +14,11 @@ test('la policy des produits est enregistrée', function () {
     expect(Gate::getPolicyFor(Product::class))->toBeInstanceOf(ProductPolicy::class);
 });
 
-test('accès aux produits : admin oui, ouvrier et vendeur non (aucun prix exposé)', function () {
+test('accès aux produits : admin oui, compte sans rôle non (aucun prix exposé)', function () {
     Product::factory()->create(['default_price' => 987654]);
 
     $this->actingAs(User::factory()->admin()->create())->get(route('settings.products'))->assertOk()->assertSee('987 654 FCFA');
-    $this->actingAs(User::factory()->worker()->create())->get(route('settings.products'))->assertForbidden();
-    $this->actingAs(User::factory()->seller()->create())->get(route('settings.products'))->assertForbidden();
+    $this->actingAs(User::factory()->create())->get(route('settings.products'))->assertForbidden();
 });
 
 test('l\'admin crée, modifie puis archive un produit', function () {
@@ -88,7 +87,7 @@ test('chaque action vérifie l\'autorisation', function (string $action, bool $w
     $this->actingAs(User::factory()->admin()->create());
     $component = Livewire::test(ProductManager::class);
 
-    $this->actingAs(User::factory()->seller()->create());
+    $this->actingAs(User::factory()->create());
     $component->call($action, ...($withId ? [$product->id] : []))->assertForbidden();
 })->with([
     'create' => ['create', false],
