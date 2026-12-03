@@ -10,6 +10,7 @@ use App\Livewire\Sales\RevenueShow;
 use App\Models\Animal;
 use App\Models\Customer;
 use App\Models\Packaging;
+use App\Models\PoultryBatch;
 use App\Models\Product;
 use App\Models\Revenue;
 use App\Models\User;
@@ -95,6 +96,29 @@ test('stock d\'œufs insuffisant : erreur affichée, rien n\'est enregistré', f
         ->assertHasErrors(['form.amount']);
 
     expect(Revenue::count())->toBe(0);
+});
+
+test('après une erreur, un encaissement laissé vide suit le montant corrigé (pas d\'encaissement fantôme)', function () {
+    $this->actingAs(User::factory()->admin()->create());
+    $tray = Product::factory()->create(['type' => ProductType::Eggs, 'packaging_id' => Packaging::factory()->create(['unit_quantity' => 30])->id]);
+
+    $component = Livewire::test(RevenueIndex::class)
+        ->call('create')
+        ->set('form.product_id', $tray->id)
+        ->set('form.quantity', 1)
+        ->set('form.amount', 10000)
+        ->call('store')
+        ->assertHasErrors(['form.amount'])
+        ->assertSet('paidAmount', null);
+
+    // Les œufs arrivent, le montant est corrigé : tout le nouveau montant est encaissé.
+    $batch = PoultryBatch::factory()->create(['species_id' => $tray->species_id]);
+    app(EggStockService::class)->recordCollection($batch, ['date' => CarbonImmutable::today(), 'collected' => 30, 'broken' => 0, 'notes' => null]);
+    $component->set('form.amount', 15000)->call('store')->assertHasNoErrors();
+
+    $revenue = Revenue::sole();
+    expect($revenue->amount)->toBe(15000)
+        ->and($revenue->paid_amount)->toBe(15000);
 });
 
 test('validation : libellé obligatoire pour une recette « autre », montant positif', function () {

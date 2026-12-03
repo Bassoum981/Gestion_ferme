@@ -227,22 +227,23 @@ class RevenueIndex extends Component
         }
 
         $this->form->validate();
-        if ($this->paidNow) {
-            // Laissé vide : tout le montant dû est encaissé.
-            if ($this->paidAmount === null || $this->paidAmount === '') {
-                $this->paidAmount = $this->form->amount;
-            }
 
+        // Laissé vide : tout le montant dû est encaissé. Calculé dans une variable locale, jamais
+        // recopié dans le champ : après une erreur (stock insuffisant…), le champ doit rester vide
+        // pour suivre le montant corrigé, sinon l'ancien montant serait encaissé en silence.
+        $blankPaid = $this->paidAmount === null || $this->paidAmount === '';
+        if ($this->paidNow) {
             $this->validate([
-                'paidAmount' => ['required', 'integer', 'min:1', 'max:1000000000000'],
+                'paidAmount' => $blankPaid ? ['nullable'] : ['required', 'integer', 'min:1', 'max:1000000000000'],
                 'paidMethod' => ['required', Rule::enum(PaymentMethod::class)],
                 'paidReference' => ['nullable', 'string', 'max:100'],
             ], attributes: ['paidAmount' => 'montant encaissé', 'paidMethod' => 'moyen de paiement', 'paidReference' => 'référence']);
         }
+        $paid = $blankPaid ? (int) $this->form->amount : (int) $this->paidAmount;
 
         try {
             $revenue = $service->create($this->form->toData(), $this->paidNow ? [
-                'amount' => (int) $this->paidAmount,
+                'amount' => $paid,
                 'method' => PaymentMethod::from($this->paidMethod),
                 'reference' => $this->paidReference,
             ] : null);
