@@ -61,6 +61,9 @@ return [
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                // Délai de connexion : une base injoignable lève une erreur au lieu de
+                // bloquer une requête (et le démarrage du conteneur) indéfiniment.
+                PDO::ATTR_TIMEOUT => (int) env('DB_CONNECT_TIMEOUT', 10),
             ]) : [],
             // Options du dump de sauvegarde (spatie/db-dumper) : transaction unique pour un
             // instantané cohérent sans verrouiller les tables InnoDB pendant la saisie.

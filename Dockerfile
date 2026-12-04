@@ -58,7 +58,8 @@ ENV APP_ENV=production \
 EXPOSE 80
 
 # Coolify lit ce contrôle : /up vérifie aussi la connexion à la base (AppServiceProvider).
-HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+# Période de démarrage large : la première installation joue toutes les migrations.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=180s --retries=3 \
     CMD curl -fsS http://localhost/up >/dev/null || exit 1
 
 ENTRYPOINT ["entrypoint"]
