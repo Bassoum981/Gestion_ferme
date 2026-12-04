@@ -10,6 +10,10 @@ use App\Models\PoultryBatch;
 use App\Models\Product;
 use App\Models\Revenue;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Foundation\Events\DiagnosingHealth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -42,5 +46,17 @@ class AppServiceProvider extends ServiceProvider
             'herd' => Herd::class,
             'animal' => Animal::class,
         ]);
+
+        // Production : toutes les URL générées en HTTPS (section 8), même si le proxy
+        // venait à transmettre la requête sans X-Forwarded-Proto.
+        if ($this->app->isProduction()) {
+            URL::forceScheme('https');
+        }
+
+        // Contrôle de santé « /up » (Coolify) : l'application n'est saine que si la base répond.
+        // Une exception ici rend une réponse 500 et le conteneur est signalé malade.
+        Event::listen(DiagnosingHealth::class, function (): void {
+            DB::connection()->select('select 1');
+        });
     }
 }

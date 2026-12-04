@@ -62,6 +62,14 @@ return [
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
+            // Options du dump de sauvegarde (spatie/db-dumper) : transaction unique pour un
+            // instantané cohérent sans verrouiller les tables InnoDB pendant la saisie.
+            // L'option supplémentaire est utile au client MariaDB de l'image de production
+            // (ex. « --skip-ssl-verify-server-cert » face au certificat auto-signé de MySQL 8).
+            'dump' => array_filter([
+                'use_single_transaction' => true,
+                'add_extra_option' => env('BACKUP_MYSQLDUMP_OPTIONS'),
+            ]),
         ],
 
         'mariadb' => [

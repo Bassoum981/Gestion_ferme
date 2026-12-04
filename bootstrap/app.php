@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -12,7 +13,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Derrière le proxy de Coolify (Traefik / Caddy), seul point d'entrée du conteneur :
+        // ses en-têtes X-Forwarded-* donnent le schéma HTTPS et l'IP réelle du client
+        // (indispensable au rate limiting de la connexion et au journal).
+        $middleware->trustProxies(at: '*');
+
+        $middleware->web(append: [SecurityHeaders::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

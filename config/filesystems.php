@@ -60,6 +60,23 @@ return [
             'report' => false,
         ],
 
+        // Destination des sauvegardes quotidiennes (spatie/laravel-backup), hors du VPS :
+        // stockage S3 compatible (Cloudflare R2, Backblaze B2, Wasabi…). Identifiants propres,
+        // distincts d'un éventuel disque « s3 » applicatif, pour une clé limitée au seul bucket.
+        // « throw » : un envoi raté doit faire échouer la sauvegarde (et déclencher l'alerte).
+        'backups' => [
+            'driver' => 's3',
+            'key' => env('BACKUP_S3_KEY'),
+            'secret' => env('BACKUP_S3_SECRET'),
+            'region' => env('BACKUP_S3_REGION', 'auto'),
+            'bucket' => env('BACKUP_S3_BUCKET'),
+            'endpoint' => env('BACKUP_S3_ENDPOINT'),
+            'use_path_style_endpoint' => (bool) env('BACKUP_S3_PATH_STYLE', true),
+            'visibility' => 'private',
+            'throw' => true,
+            'report' => true,
+        ],
+
     ],
 
     /*
