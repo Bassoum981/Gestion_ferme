@@ -37,7 +37,10 @@ return [
                  *
                  * Directories used by the backup process will automatically be excluded.
                  */
-                'exclude' => [],
+                // Envois Livewire temporaires (purgés automatiquement) : sans valeur de sauvegarde.
+                'exclude' => [
+                    storage_path('app/private/livewire-tmp'),
+                ],
 
                 /*
                  * Determines if symlinks should be followed.
